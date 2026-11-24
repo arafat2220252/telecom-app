@@ -7,9 +7,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,10 +29,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CardGiftcard
+import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.History
@@ -39,15 +45,22 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Widgets
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -64,6 +77,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -83,6 +97,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arafat.mygp.data.model.BalanceInfo
+import com.arafat.mygp.data.model.LifestyleItem
+import com.arafat.mygp.data.model.OfferItem
 import com.arafat.mygp.data.model.PackCategory
 import com.arafat.mygp.data.model.PackItem
 import com.arafat.mygp.data.model.QuickAction
@@ -100,10 +116,14 @@ import com.arafat.mygp.ui.theme.GpGreenAccent
 import com.arafat.mygp.ui.theme.GpOrangeAccent
 import com.arafat.mygp.ui.theme.MYGPTheme
 import com.arafat.mygp.ui.theme.WalletBlueElectric
+import com.arafat.mygp.ui.theme.WalletGoldAccent
 import com.arafat.mygp.ui.theme.WalletNavyDeep
 import com.arafat.mygp.ui.theme.WalletNavyMid
+import com.arafat.mygp.ui.theme.WalletPurpleAccent
+import kotlinx.coroutines.delay
 import java.util.Calendar
 import java.util.Locale
+import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun HomeRoute(
@@ -129,9 +149,13 @@ fun HomeRoute(
         onActionClick = { actionId ->
             when (actionId) {
                 "flexiplan" -> onNavigateToFlexiplan()
+                "gift" -> onNavigateToGiftPack(null)
+                "transfer" -> onNavigateToBalanceTransfer()
                 "internet" -> viewModel.selectOfferCategory(PackCategory.INTERNET)
                 "minute" -> viewModel.selectOfferCategory(PackCategory.MINUTE)
                 "offers" -> viewModel.selectOfferCategory(null)
+                "roaming" -> viewModel.selectOfferCategory(PackCategory.SPECIAL_OFFER)
+                "bills" -> viewModel.selectTab(3)
                 "history" -> onNavigateToHistory()
                 "points" -> onNavigateToGpPoints()
                 "emergency" -> onNavigateToEmergency()
@@ -284,6 +308,48 @@ fun HomeScreen(
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
 
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    FlashDealBanner(
+                        onGrabDealClick = { onPackClick("p9") },
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+
+                    if (uiState.specialOffers.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(22.dp))
+                        PromoOffersCarousel(
+                            offers = uiState.specialOffers,
+                            onOfferClick = { offer ->
+                                val targetPack = offer.packId
+                                if (targetPack != null) {
+                                    onPackClick(targetPack)
+                                } else {
+                                    onTabSelected(1)
+                                }
+                            },
+                            onSeeAllClick = { onTabSelected(1) }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(22.dp))
+
+                    DailyBonusAndRewardsCard(
+                        gpPoints = uiState.user.gpPoints,
+                        starStatus = uiState.user.starStatus,
+                        dailySpinClaimed = uiState.dailySpinClaimed,
+                        onClaimDailyBonus = onClaimDailySpin,
+                        onRedeemClick = onNavigateToGpPoints,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+
+                    if (uiState.lifestyleItems.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(22.dp))
+                        LifestyleSpotlightSection(
+                            items = uiState.lifestyleItems,
+                            onOpenHubClick = { onTabSelected(3) }
+                        )
+                    }
+
                     if (uiState.transactions.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(22.dp))
                         RecentActivityPreview(
@@ -298,12 +364,20 @@ fun HomeScreen(
                         FeaturedPacksSection(
                             packs = uiState.featuredPacks,
                             onPackClick = onPackClick,
+                            onGiftPackClick = { packId -> onGiftPackClick(packId) },
                             onSeeAllClick = { onTabSelected(1) },
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(22.dp))
+
+                    ReferAndEarnCard(
+                        onGiftFriendClick = { onGiftPackClick(null) },
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(28.dp))
                 }
             }
         }
@@ -766,13 +840,17 @@ fun QuickServices(
             quickActions.ifEmpty {
                 listOf(
                     QuickAction("flexiplan", "Flexiplan", "Tune", badgeText = "Custom"),
+                    QuickAction("gift", "Send Gift", "CardGiftcard", badgeText = "New"),
+                    QuickAction("transfer", "Balance Share", "SwapHoriz", badgeText = null),
                     QuickAction("internet", "Internet Packs", "Language", badgeText = "Packs"),
-                    QuickAction("history", "History", "History", badgeText = null),
-                    QuickAction("points", "GP Points", "Stars", badgeText = "2.4K"),
-                    QuickAction("emergency", "Emergency Bal", "AccountBalanceWallet", badgeText = "Tk 20"),
                     QuickAction("offers", "Offers / Packs", "LocalOffer", badgeText = "Hot"),
                     QuickAction("minute", "Voice Packs", "Call", badgeText = null),
-                    QuickAction("services", "VAS", "GridOn", badgeText = null)
+                    QuickAction("points", "GP Points", "Stars", badgeText = "2.4K"),
+                    QuickAction("emergency", "Emergency Bal", "AccountBalanceWallet", badgeText = "Tk 20"),
+                    QuickAction("history", "History", "History", badgeText = null),
+                    QuickAction("services", "VAS", "GridOn", badgeText = null),
+                    QuickAction("bills", "Pay Bills", "Receipt", badgeText = "0 Fee"),
+                    QuickAction("roaming", "Roaming", "Public", badgeText = "5G")
                 )
             }
         }
@@ -869,6 +947,484 @@ fun QuickServiceItem(
 }
 
 @Composable
+fun FlashDealBanner(
+    onGrabDealClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var secondsLeft by remember { mutableIntStateOf(4 * 3600 + 29 * 60 + 45) }
+
+    LaunchedEffect(Unit) {
+        while (secondsLeft > 0) {
+            delay(1.seconds)
+            secondsLeft--
+        }
+    }
+
+    val hrs = secondsLeft / 3600
+    val mins = (secondsLeft % 3600) / 60
+    val secs = secondsLeft % 60
+    val timerLabel = String.format(Locale.US, "%02d:%02d:%02d", hrs, mins, secs)
+
+    WalletGradientCard(
+        modifier = modifier.clickable(onClick = onGrabDealClick),
+        colors = listOf(WalletNavyDeep, WalletPurpleAccent, GpOrangeAccent)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = Color.White.copy(alpha = 0.2f)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Bolt,
+                        contentDescription = null,
+                        tint = WalletGoldAccent,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "FLASH DEAL  |  40% OFF",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White
+                    )
+                }
+            }
+            Text(
+                text = "Ends $timerLabel",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.White
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "50 GB Flash Deal Pack",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = Color.White
+                )
+                Text(
+                    text = "15 Days Validity  |  Now Tk 299 (Reg Tk 499)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.88f)
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Button(
+                onClick = onGrabDealClick,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.White,
+                    contentColor = WalletNavyDeep
+                ),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = "Grab",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun PromoOffersCarousel(
+    offers: List<OfferItem>,
+    onOfferClick: (OfferItem) -> Unit,
+    onSeeAllClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val gradients = listOf(
+        listOf(WalletNavyDeep, WalletNavyMid, WalletBlueElectric),
+        listOf(Color(0xFF0A3D62), Color(0xFF0088FF)),
+        listOf(Color(0xFF1B1464), Color(0xFF6C5CE7)),
+        listOf(Color(0xFF0D3B36), Color(0xFF00A884)),
+        listOf(Color(0xFF4A1942), Color(0xFFFF6B4A))
+    )
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Hot Promos & Deals",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            TextButton(onClick = onSeeAllClick) {
+                Text(
+                    text = "All Offers",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(2.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            offers.forEachIndexed { index, offer ->
+                val palette = gradients[index % gradients.size]
+                Card(
+                    modifier = Modifier
+                        .width(248.dp)
+                        .clickable { onOfferClick(offer) },
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Brush.linearGradient(palette))
+                            .padding(16.dp)
+                    ) {
+                        Column {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color.White.copy(alpha = 0.22f)
+                            ) {
+                                Text(
+                                    text = offer.discountTag,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = offer.title,
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = offer.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.85f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DailyBonusAndRewardsCard(
+    gpPoints: Int,
+    starStatus: String,
+    dailySpinClaimed: Boolean,
+    onClaimDailyBonus: () -> Result<String>,
+    onRedeemClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var claimMessage by remember { mutableStateOf<String?>(null) }
+
+    WalletSurfaceCard(modifier = modifier) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WalletIconBadge(
+                        icon = Icons.Rounded.Casino,
+                        tint = GpGreenAccent,
+                        sizeDp = 42
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "Daily Check-in & Star Rewards",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Text(
+                            text = "$starStatus  |  $gpPoints GP Points",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = WalletGoldAccent
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = {
+                        onClaimDailyBonus()
+                            .onSuccess { claimMessage = it }
+                            .onFailure { claimMessage = it.message }
+                    },
+                    enabled = !dailySpinClaimed,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = GpGreenAccent,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text(
+                        text = if (dailySpinClaimed) "100 MB Claimed" else "Claim 100 MB",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+
+                Button(
+                    onClick = onRedeemClick,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    Text(
+                        text = "Redeem Points",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
+            }
+        }
+    }
+
+    claimMessage?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { claimMessage = null },
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = GpGreenAccent
+                )
+            },
+            title = { Text("Daily Wallet Bonus") },
+            text = { Text(msg) },
+            confirmButton = {
+                TextButton(onClick = { claimMessage = null }) {
+                    Text("OK")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun LifestyleSpotlightSection(
+    items: List<LifestyleItem>,
+    onOpenHubClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Entertainment & Lifestyle",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            TextButton(onClick = onOpenHubClick) {
+                Text(
+                    text = "Explore",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(2.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items.take(5).forEach { item ->
+                WalletSurfaceCard(
+                    onClick = onOpenHubClick,
+                    modifier = Modifier.width(168.dp)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            WalletIconBadge(
+                                icon = Icons.Rounded.Explore,
+                                tint = GpCyanPrimary,
+                                sizeDp = 36
+                            )
+                            item.badgeText?.let { badge ->
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = GpOrangeAccent
+                                ) {
+                                    Text(
+                                        text = badge,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = item.title,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "${item.category} | ${item.priceText}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ReferAndEarnCard(
+    onGiftFriendClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var showInviteDialog by remember { mutableStateOf(false) }
+
+    WalletSurfaceCard(
+        modifier = modifier,
+        borderColor = GpCyanPrimary.copy(alpha = 0.35f)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                WalletIconBadge(
+                    icon = Icons.Rounded.Share,
+                    tint = WalletPurpleAccent,
+                    sizeDp = 44
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = "Invite & Earn 500 MB",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        text = "Code: MYGP-ARAFAT | Gift or invite friends",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            TextButton(onClick = { showInviteDialog = true }) {
+                Text(
+                    text = "Invite",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = GpCyanPrimary
+                )
+            }
+        }
+    }
+
+    if (showInviteDialog) {
+        AlertDialog(
+            onDismissRequest = { showInviteDialog = false },
+            title = { Text("Refer a Friend") },
+            text = {
+                Text(
+                    "Share referral code MYGP-ARAFAT with any friend. When they join MyGP Wallet, both of you receive 500 MB bonus data!"
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showInviteDialog = false
+                        onGiftFriendClick()
+                    }
+                ) {
+                    Text("Send Gift Instead")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showInviteDialog = false }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
+}
+
+@Composable
 fun RecentActivityPreview(
     transactions: List<TransactionItem>,
     onSeeAllClick: () -> Unit,
@@ -903,7 +1459,7 @@ fun RecentActivityPreview(
         Spacer(modifier = Modifier.height(6.dp))
 
         WalletSurfaceCard {
-            transactions.take(2).forEachIndexed { index, tx ->
+            transactions.take(3).forEachIndexed { index, tx ->
                 val isCredit = tx.type == TransactionType.RECHARGE || tx.type == TransactionType.EMERGENCY_LOAN
                 val amountColor = if (isCredit) GpGreenAccent else MaterialTheme.colorScheme.onSurface
                 val prefix = if (isCredit) "+" else "-"
@@ -947,7 +1503,7 @@ fun RecentActivityPreview(
                         )
                     }
                 }
-                if (index == 0 && transactions.size > 1) {
+                if (index < minOf(2, transactions.lastIndex)) {
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                         modifier = Modifier.padding(horizontal = 16.dp)
@@ -962,6 +1518,7 @@ fun RecentActivityPreview(
 fun FeaturedPacksSection(
     packs: List<PackItem>,
     onPackClick: (String) -> Unit,
+    onGiftPackClick: (String) -> Unit = {},
     onSeeAllClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -998,7 +1555,7 @@ fun FeaturedPacksSection(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        packs.take(2).forEach { pack ->
+        packs.take(3).forEach { pack ->
             WalletSurfaceCard(
                 onClick = { onPackClick(pack.id) },
                 modifier = Modifier.padding(vertical = 4.dp)
@@ -1045,20 +1602,30 @@ fun FeaturedPacksSection(
                         )
                     }
 
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = String.format(Locale.US, "Tk %.0f", pack.priceBdt),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.ExtraBold
-                            ),
-                            color = GpCyanPrimary
-                        )
-
-                        pack.originalPriceBdt?.let { origPrice ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = String.format(Locale.US, "Reg Tk %.0f", origPrice),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = String.format(Locale.US, "Tk %.0f", pack.priceBdt),
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.ExtraBold
+                                ),
+                                color = GpCyanPrimary
+                            )
+
+                            pack.originalPriceBdt?.let { origPrice ->
+                                Text(
+                                    text = String.format(Locale.US, "Reg Tk %.0f", origPrice),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        IconButton(onClick = { onGiftPackClick(pack.id) }) {
+                            Icon(
+                                imageVector = Icons.Rounded.CardGiftcard,
+                                contentDescription = "Gift Pack",
+                                tint = GpOrangeAccent
                             )
                         }
                     }
@@ -1128,6 +1695,8 @@ data class BottomNavItem(
 fun getQuickActionIcon(iconName: String): ImageVector {
     return when (iconName.lowercase(Locale.US)) {
         "tune", "flexiplan" -> Icons.Rounded.Tune
+        "cardgiftcard", "gift" -> Icons.Rounded.CardGiftcard
+        "swaphoriz", "swap_horiz", "transfer" -> Icons.Rounded.SwapHoriz
         "language", "internet", "wifi" -> Icons.Rounded.Language
         "history" -> Icons.Rounded.History
         "stars", "star", "points" -> Icons.Rounded.Star
@@ -1135,6 +1704,8 @@ fun getQuickActionIcon(iconName: String): ImageVector {
         "localoffer", "offers" -> Icons.Rounded.LocalOffer
         "call", "minute" -> Icons.Rounded.Call
         "gridon", "services", "vas" -> Icons.Rounded.GridOn
+        "receipt", "bills" -> Icons.AutoMirrored.Rounded.ReceiptLong
+        "public", "roaming" -> Icons.Rounded.Public
         else -> Icons.Rounded.Widgets
     }
 }

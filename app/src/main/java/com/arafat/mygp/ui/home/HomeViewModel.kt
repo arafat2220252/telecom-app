@@ -37,13 +37,17 @@ class HomeViewModel : ViewModel() {
 
             val actions = listOf(
                 QuickAction("flexiplan", "Flexiplan", "Tune", badgeText = "Custom"),
+                QuickAction("gift", "Send Gift", "CardGiftcard", badgeText = "New"),
+                QuickAction("transfer", "Balance Share", "SwapHoriz", badgeText = null),
                 QuickAction("internet", "Internet Packs", "Language", badgeText = "Packs"),
-                QuickAction("history", "History", "History", badgeText = null),
-                QuickAction("points", "GP Points", "Stars", badgeText = "2.4K"),
-                QuickAction("emergency", "Emergency Bal", "AccountBalanceWallet", badgeText = "Tk 20"),
                 QuickAction("offers", "Offers / Packs", "LocalOffer", badgeText = "Hot"),
                 QuickAction("minute", "Voice Packs", "Call", badgeText = null),
-                QuickAction("services", "VAS", "GridOn", badgeText = null)
+                QuickAction("points", "GP Points", "Stars", badgeText = "2.4K"),
+                QuickAction("emergency", "Emergency Bal", "AccountBalanceWallet", badgeText = "Tk 20"),
+                QuickAction("history", "History", "History", badgeText = null),
+                QuickAction("services", "VAS", "GridOn", badgeText = null),
+                QuickAction("bills", "Pay Bills", "Receipt", badgeText = "0 Fee"),
+                QuickAction("roaming", "Roaming", "Public", badgeText = "5G")
             )
 
             val packs = listOf(
@@ -133,6 +137,17 @@ class HomeViewModel : ViewModel() {
                     category = PackCategory.INTERNET,
                     tagText = "Gift Choice",
                     gpPointsEarned = 10
+                ),
+                PackItem(
+                    id = "p9",
+                    title = "50 GB Flash Deal Pack",
+                    volumeText = "50 GB",
+                    validityText = "15 Days",
+                    priceBdt = 299.0,
+                    originalPriceBdt = 499.0,
+                    category = PackCategory.SPECIAL_OFFER,
+                    tagText = "Flash 40% Off",
+                    gpPointsEarned = 100
                 )
             )
 
@@ -157,6 +172,20 @@ class HomeViewModel : ViewModel() {
                     description = "Get 15% cashback on 30 GB Mega Pack via MyGP Wallet",
                     discountTag = "15% Back",
                     packId = "p2"
+                ),
+                OfferItem(
+                    id = "o4",
+                    title = "Weekend 2x Gift Points",
+                    description = "Send any gift pack to friends and earn double GP Points",
+                    discountTag = "2x Points",
+                    packId = "p5"
+                ),
+                OfferItem(
+                    id = "o5",
+                    title = "40% Off Flash 50 GB Pack",
+                    description = "Limited time wallet offer: 50 GB valid for 15 days at Tk 299",
+                    discountTag = "Flash Deal",
+                    packId = "p9"
                 )
             )
 

@@ -2,11 +2,19 @@ package com.arafat.mygp.ui.login
 
 import android.content.res.Configuration
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -24,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,7 +40,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -46,6 +59,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,10 +70,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -68,16 +86,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.arafat.mygp.ui.components.WalletGradientCard
 import com.arafat.mygp.ui.components.WalletSurfaceCard
 import com.arafat.mygp.ui.theme.GpCyanDark
 import com.arafat.mygp.ui.theme.GpCyanLight
+import com.arafat.mygp.ui.theme.GpGreenAccent
+import com.arafat.mygp.ui.theme.GpOrangeAccent
 import com.arafat.mygp.ui.theme.MYGPTheme
 import com.arafat.mygp.ui.theme.WalletBlueElectric
 import com.arafat.mygp.ui.theme.WalletNavyDeep
 import com.arafat.mygp.ui.theme.WalletNavyMid
+import com.arafat.mygp.ui.theme.WalletSkyAccent
 import kotlinx.coroutines.delay
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -145,35 +169,10 @@ fun LoginScreen(
                     }
                 )
 
-                WalletGradientCard(
-                    colors = listOf(WalletNavyDeep, WalletNavyMid, WalletBlueElectric)
-                ) {
-                    Text(
-                        text = if (uiState.isOtpSent) "VERIFICATION" else "SMART TELECOM WALLET",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White.copy(alpha = 0.72f)
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = if (uiState.isOtpSent) "Enter Verification Code" else "Welcome to MyGP",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = if (uiState.isOtpSent)
-                            "Enter the 4-digit OTP sent to +880 ${uiState.phoneNumber}"
-                        else
-                            "Manage balance, gifts, packs and digital payments in one wallet.",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = Color.White.copy(alpha = 0.85f)
-                        )
-                    )
-                }
+                WalletVideoPromoCard(
+                    isOtpSent = uiState.isOtpSent,
+                    phoneNumber = uiState.phoneNumber
+                )
 
                 WalletSurfaceCard {
                     Column(
@@ -287,6 +286,325 @@ fun LoginScreen(
                     onQuickLogin("01700000000")
                 }
             )
+        }
+    }
+}
+
+@Composable
+fun WalletVideoPromoCard(
+    isOtpSent: Boolean,
+    phoneNumber: String,
+    modifier: Modifier = Modifier
+) {
+    var isPlaying by remember { mutableStateOf(true) }
+    var activeScene by remember { mutableIntStateOf(0) }
+    var reelProgress by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(isPlaying, isOtpSent) {
+        if (isOtpSent) {
+            activeScene = 0
+            return@LaunchedEffect
+        }
+        while (isPlaying) {
+            delay(50.milliseconds)
+            reelProgress += 0.005f
+            if (reelProgress >= 1f) {
+                reelProgress = 0f
+            }
+            activeScene = ((reelProgress * 3f).toInt()).coerceIn(0, 2)
+        }
+    }
+
+    val infiniteTransition = rememberInfiniteTransition(label = "walletVideoReel")
+    val wavePhase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "wavePhase"
+    )
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 0.75f,
+        targetValue = 1.15f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulseScale"
+    )
+    val packetTravel by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "packetTravel"
+    )
+
+    val sceneTitles = listOf(
+        "Smart Mobile Wallet",
+        "Instant Gift & Share",
+        "5G Packs & Flexiplan"
+    )
+    val sceneSubtitles = listOf(
+        "Top up, track balance and earn GP Points in one tap",
+        "Send data, minutes and balance to friends in seconds",
+        "Build custom bundles with exclusive wallet savings"
+    )
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(174.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(WalletNavyDeep, WalletNavyMid, WalletBlueElectric)
+                    )
+                )
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                val phase = if (isPlaying) wavePhase else 0.8f
+                val travel = if (isPlaying) packetTravel else 0.5f
+                val pulse = if (isPlaying) pulseScale else 0.95f
+
+                // Flowing background wave curve
+                val wavePath = Path().apply {
+                    moveTo(0f, h * 0.72f)
+                    var x = 0f
+                    while (x <= w) {
+                        val y = h * 0.72f + sin((x / w) * 2.5f * PI + phase).toFloat() * (h * 0.08f)
+                        lineTo(x, y)
+                        x += 12f
+                    }
+                    lineTo(w, h)
+                    lineTo(0f, h)
+                    close()
+                }
+                drawPath(
+                    path = wavePath,
+                    color = WalletSkyAccent.copy(alpha = 0.14f)
+                )
+
+                // Animated scene motion graphic on right side
+                val centerX = w * 0.82f
+                val centerY = h * 0.48f
+
+                when {
+                    isOtpSent || activeScene == 0 -> {
+                        // Orbiting wallet card + floating bars
+                        drawCircle(
+                            color = WalletSkyAccent.copy(alpha = 0.18f),
+                            radius = 38.dp.toPx() * pulse,
+                            center = Offset(centerX, centerY)
+                        )
+                        drawRoundRect(
+                            color = Color.White.copy(alpha = 0.18f),
+                            topLeft = Offset(centerX - 34.dp.toPx(), centerY - 22.dp.toPx()),
+                            size = Size(68.dp.toPx(), 44.dp.toPx()),
+                            cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx())
+                        )
+                        // Animated chart bars inside card
+                        for (i in 0..3) {
+                            val barH = (10f + 12f * ((sin(phase + i * 1.1f) + 1f) / 2f)).dp.toPx()
+                            drawRoundRect(
+                                color = if (i == 3) GpGreenAccent else Color.White.copy(alpha = 0.8f),
+                                topLeft = Offset(
+                                    centerX - 20.dp.toPx() + i * 11.dp.toPx(),
+                                    centerY + 12.dp.toPx() - barH
+                                ),
+                                size = Size(6.dp.toPx(), barH),
+                                cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                            )
+                        }
+                    }
+                    activeScene == 1 -> {
+                        // Gift transfer arc between two nodes
+                        val startPt = Offset(w * 0.68f, h * 0.60f)
+                        val endPt = Offset(w * 0.90f, h * 0.34f)
+                        drawLine(
+                            color = Color.White.copy(alpha = 0.28f),
+                            start = startPt,
+                            end = endPt,
+                            strokeWidth = 2.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                        drawCircle(
+                            color = GpOrangeAccent,
+                            radius = 9.dp.toPx(),
+                            center = startPt
+                        )
+                        drawCircle(
+                            color = GpGreenAccent,
+                            radius = 9.dp.toPx(),
+                            center = endPt
+                        )
+                        val orbX = startPt.x + (endPt.x - startPt.x) * travel
+                        val orbY = startPt.y + (endPt.y - startPt.y) * travel - sin(travel * PI).toFloat() * 18.dp.toPx()
+                        drawCircle(
+                            color = Color.White,
+                            radius = 5.dp.toPx(),
+                            center = Offset(orbX, orbY)
+                        )
+                    }
+                    else -> {
+                        // 5G pulse rings + orbiting satellite dot
+                        for (ring in 1..3) {
+                            drawCircle(
+                                color = WalletSkyAccent.copy(alpha = 0.25f / ring),
+                                radius = (14 * ring).dp.toPx() * pulse,
+                                center = Offset(centerX, centerY),
+                                style = Stroke(width = 2.dp.toPx())
+                            )
+                        }
+                        val orbitX = centerX + cos(phase) * 28.dp.toPx()
+                        val orbitY = centerY + sin(phase) * 28.dp.toPx()
+                        drawCircle(
+                            color = GpGreenAccent,
+                            radius = 5.dp.toPx(),
+                            center = Offset(orbitX, orbitY)
+                        )
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color.White.copy(alpha = 0.14f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .background(
+                                        color = if (isPlaying) GpGreenAccent else GpOrangeAccent,
+                                        shape = CircleShape
+                                    )
+                            )
+                            Text(
+                                text = if (isOtpSent) "OTP VERIFICATION" else "MYGP WALLET REEL",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White
+                            )
+                        }
+                    }
+
+                    if (!isOtpSent) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.16f),
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .clickable { isPlaying = !isPlaying }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                    contentDescription = if (isPlaying) "Pause animation" else "Play animation",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Box(modifier = Modifier.fillMaxWidth(0.68f)) {
+                    if (isOtpSent) {
+                        Column {
+                            Text(
+                                text = "Enter Verification Code",
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                color = Color.White
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "4-digit OTP sent to +880 $phoneNumber",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.85f)
+                            )
+                        }
+                    } else {
+                        AnimatedContent(
+                            targetState = activeScene,
+                            transitionSpec = { fadeIn(tween(350)) togetherWith fadeOut(tween(250)) },
+                            label = "videoSceneText"
+                        ) { scene ->
+                            Column {
+                                Text(
+                                    text = sceneTitles[scene],
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = Color.White
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = sceneSubtitles[scene],
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    maxLines = 2
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Bottom video timeline scrubber
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    repeat(3) { index ->
+                        val segmentFill = when {
+                            isOtpSent -> if (index == 0) 1f else 0.25f
+                            index < activeScene -> 1f
+                            index == activeScene -> ((reelProgress * 3f) - index).coerceIn(0.05f, 1f)
+                            else -> 0f
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(Color.White.copy(alpha = 0.22f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(segmentFill)
+                                    .height(3.dp)
+                                    .background(Color.White)
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
