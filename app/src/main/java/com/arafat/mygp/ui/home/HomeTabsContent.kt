@@ -402,10 +402,20 @@ fun LifestyleTabContent(
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        lifestyleItems.forEach { item ->
+        val lifestyleAccents = listOf(
+            WalletBlueElectric,
+            GpOrangeAccent,
+            GpGreenAccent,
+            WalletPurpleAccent,
+            GpCyanPrimary
+        )
+
+        lifestyleItems.forEachIndexed { index, item ->
+            val itemAccent = lifestyleAccents[index % lifestyleAccents.size]
             WalletSurfaceCard(
                 onClick = { selectedItem = item },
-                modifier = Modifier.padding(vertical = 5.dp)
+                modifier = Modifier.padding(vertical = 5.dp),
+                borderColor = itemAccent.copy(alpha = 0.25f)
             ) {
                 Row(
                     modifier = Modifier
@@ -415,7 +425,7 @@ fun LifestyleTabContent(
                 ) {
                     WalletIconBadge(
                         icon = Icons.Rounded.Explore,
-                        tint = GpCyanPrimary,
+                        tint = itemAccent,
                         sizeDp = 46
                     )
 
@@ -433,7 +443,7 @@ fun LifestyleTabContent(
                             item.badgeText?.let { badge ->
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
-                                    color = GpOrangeAccent
+                                    color = itemAccent
                                 ) {
                                     Text(
                                         text = badge,
@@ -455,7 +465,7 @@ fun LifestyleTabContent(
                         Text(
                             text = "${item.category}  |  ${item.priceText}",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = GpCyanPrimary
+                            color = itemAccent
                         )
                     }
 

@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -30,9 +32,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,14 +65,34 @@ fun WalletTopBar(
         Surface(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
-            shadowElevation = 2.dp,
+            border = BorderStroke(
+                1.2.dp,
+                Brush.linearGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.85f),
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                    )
+                )
+            ),
+            shadowElevation = 4.dp,
             modifier = Modifier
-                .size(42.dp)
+                .size(44.dp)
                 .clip(CircleShape)
                 .clickable(onClick = onBack)
         ) {
-            Box(contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                                Color.Transparent
+                            )
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = "Back",
@@ -81,7 +107,7 @@ fun WalletTopBar(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                 color = MaterialTheme.colorScheme.onBackground
             )
             if (subtitle != null) {
@@ -107,10 +133,11 @@ fun WalletSurfaceCard(
     borderColor: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val shape = RoundedCornerShape(22.dp)
     val cardModifier = if (onClick != null) {
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(shape)
             .clickable(onClick = onClick)
     } else {
         modifier.fillMaxWidth()
@@ -118,10 +145,19 @@ fun WalletSurfaceCard(
 
     Card(
         modifier = cardModifier,
-        shape = RoundedCornerShape(20.dp),
+        shape = shape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, borderColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        border = BorderStroke(
+            width = 1.dp,
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.45f),
+                    borderColor,
+                    borderColor.copy(alpha = 0.45f)
+                )
+            )
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(content = content)
     }
@@ -133,11 +169,22 @@ fun WalletGradientCard(
     colors: List<Color> = listOf(WalletNavyDeep, WalletNavyMid, WalletBlueElectric),
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val shape = RoundedCornerShape(24.dp)
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = shape,
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+        border = BorderStroke(
+            1.2.dp,
+            Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.38f),
+                    WalletSkyAccent.copy(alpha = 0.25f),
+                    Color.White.copy(alpha = 0.08f)
+                )
+            )
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
         Box(
             modifier = Modifier
@@ -145,15 +192,47 @@ fun WalletGradientCard(
                 .background(Brush.linearGradient(colors = colors))
         ) {
             Canvas(modifier = Modifier.matchParentSize()) {
+                // Soft 3D depth spheres
                 drawCircle(
-                    color = WalletSkyAccent.copy(alpha = 0.14f),
-                    radius = size.height * 0.65f,
-                    center = Offset(size.width * 0.92f, size.height * 0.15f)
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            WalletSkyAccent.copy(alpha = 0.24f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.90f, size.height * 0.16f),
+                        radius = size.height * 0.72f
+                    ),
+                    radius = size.height * 0.72f,
+                    center = Offset(size.width * 0.90f, size.height * 0.16f)
                 )
                 drawCircle(
-                    color = Color.White.copy(alpha = 0.06f),
+                    color = Color.White.copy(alpha = 0.07f),
                     radius = size.height * 0.48f,
                     center = Offset(size.width * 0.78f, size.height * 0.95f)
+                )
+                // Crisp geometric 3D wireframe arc
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.10f),
+                    radius = size.height * 0.56f,
+                    center = Offset(size.width * 0.92f, size.height * 0.18f),
+                    style = Stroke(width = 1.2.dp.toPx())
+                )
+                // Diagonal specular ribbon
+                val ribbon = Path().apply {
+                    moveTo(size.width * 0.15f, 0f)
+                    lineTo(size.width * 0.42f, 0f)
+                    lineTo(size.width * 0.12f, size.height)
+                    lineTo(-size.width * 0.05f, size.height)
+                    close()
+                }
+                drawPath(
+                    path = ribbon,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.09f),
+                            Color.Transparent
+                        )
+                    )
                 )
             }
             Column(
@@ -173,17 +252,61 @@ fun WalletIconBadge(
     modifier: Modifier = Modifier,
     sizeDp: Int = 44
 ) {
+    val isLightTint = tint == Color.White
+    val corner = (sizeDp * 0.34f).dp
+    val shape = RoundedCornerShape(corner)
+    val bgTop = if (isLightTint) Color.White.copy(alpha = 0.30f) else tint.copy(alpha = 0.28f)
+    val bgBottom = if (isLightTint) Color.White.copy(alpha = 0.10f) else tint.copy(alpha = 0.10f)
+    val borderTop = if (isLightTint) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.75f)
+    val borderBottom = if (isLightTint) Color.White.copy(alpha = 0.14f) else tint.copy(alpha = 0.32f)
+
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = tint.copy(alpha = 0.12f),
+        shape = shape,
+        color = Color.Transparent,
+        border = BorderStroke(
+            1.1.dp,
+            Brush.linearGradient(colors = listOf(borderTop, borderBottom))
+        ),
+        shadowElevation = if (isLightTint) 0.dp else 4.dp,
         modifier = modifier.size(sizeDp.dp)
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.linearGradient(colors = listOf(bgTop, bgBottom))),
+            contentAlignment = Alignment.Center
+        ) {
+            // 3D top specular gloss reflection
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.36f),
+                            Color.Transparent
+                        ),
+                        startY = 0f,
+                        endY = size.height * 0.52f
+                    ),
+                    topLeft = Offset(size.width * 0.08f, size.height * 0.06f),
+                    size = Size(size.width * 0.84f, size.height * 0.44f),
+                    cornerRadius = CornerRadius(size.width * 0.26f, size.width * 0.26f)
+                )
+            }
+            // Subtle 3D depth shadow icon
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (isLightTint) Color.Black.copy(alpha = 0.22f) else tint.copy(alpha = 0.28f),
+                modifier = Modifier
+                    .size((sizeDp * 0.52f).dp)
+                    .offset(x = 1.dp, y = 1.5.dp)
+            )
+            // Crisp foreground icon
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = tint,
-                modifier = Modifier.size((sizeDp * 0.5).dp)
+                modifier = Modifier.size((sizeDp * 0.52f).dp)
             )
         }
     }
@@ -199,10 +322,20 @@ fun WalletPillAction(
     contentColor: Color = Color.White
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(15.dp),
         color = containerColor,
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.45f),
+                    Color.White.copy(alpha = 0.12f)
+                )
+            )
+        ),
+        shadowElevation = 2.dp,
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(15.dp))
             .clickable(onClick = onClick)
     ) {
         Row(
@@ -214,7 +347,7 @@ fun WalletPillAction(
                 imageVector = icon,
                 contentDescription = null,
                 tint = contentColor,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(17.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(

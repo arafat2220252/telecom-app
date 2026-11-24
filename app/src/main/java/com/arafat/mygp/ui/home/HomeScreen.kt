@@ -1,7 +1,12 @@
 package com.arafat.mygp.ui.home
 
 import android.content.res.Configuration
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -84,10 +89,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -120,9 +128,12 @@ import com.arafat.mygp.ui.theme.WalletGoldAccent
 import com.arafat.mygp.ui.theme.WalletNavyDeep
 import com.arafat.mygp.ui.theme.WalletNavyMid
 import com.arafat.mygp.ui.theme.WalletPurpleAccent
+import com.arafat.mygp.ui.theme.WalletSkyAccent
 import kotlinx.coroutines.delay
 import java.util.Calendar
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -416,22 +427,49 @@ fun HomeHeader(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(GpCyanPrimary, GpCyanDark)
-                        )
-                    )
-                    .clickable(onClick = onProfileClick),
-                contentAlignment = Alignment.Center
+                    .size(50.dp)
+                    .clickable(onClick = onProfileClick)
             ) {
-                Text(
-                    text = getUserInitials(user.name),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    border = BorderStroke(
+                        1.5.dp,
+                        Brush.linearGradient(
+                            colors = listOf(Color.White.copy(alpha = 0.85f), WalletSkyAccent)
+                        )
+                    ),
+                    shadowElevation = 6.dp,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(WalletBlueElectric, WalletSkyAccent, WalletPurpleAccent)
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = getUserInitials(user.name),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White
+                            )
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(13.dp)
+                        .align(Alignment.BottomEnd)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.background)
+                        .padding(2.dp)
+                        .clip(CircleShape)
+                        .background(GpGreenAccent)
                 )
             }
 
@@ -441,16 +479,17 @@ fun HomeHeader(
                 Text(
                     text = "$greeting, $firstName",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.ExtraBold
                     ),
                     color = MaterialTheme.colorScheme.onBackground
                 )
 
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
 
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    color = WalletGoldAccent.copy(alpha = 0.16f),
+                    border = BorderStroke(0.8.dp, WalletGoldAccent.copy(alpha = 0.45f)),
                     modifier = Modifier.clip(RoundedCornerShape(12.dp))
                 ) {
                     Row(
@@ -460,37 +499,48 @@ fun HomeHeader(
                         Icon(
                             imageVector = Icons.Rounded.Star,
                             contentDescription = null,
-                            tint = GpOrangeAccent,
+                            tint = WalletGoldAccent,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = user.starStatus,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Bold
                             ),
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                     }
                 }
             }
         }
 
-        IconButton(onClick = onNotificationClick) {
-            BadgedBox(
-                badge = {
-                    if (unreadNotificationCount > 0) {
-                        Badge(containerColor = GpOrangeAccent) {
-                            Text(text = unreadNotificationCount.toString())
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+            shadowElevation = 3.dp,
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onNotificationClick)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                BadgedBox(
+                    badge = {
+                        if (unreadNotificationCount > 0) {
+                            Badge(containerColor = GpOrangeAccent) {
+                                Text(text = unreadNotificationCount.toString())
+                            }
                         }
                     }
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Notifications,
+                        contentDescription = "Notifications",
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
                 }
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Notifications,
-                    contentDescription = "Notifications",
-                    tint = MaterialTheme.colorScheme.onBackground
-                )
             }
         }
     }
@@ -507,9 +557,23 @@ fun HeroCard(
     onShareClick: () -> Unit = {},
 ) {
     var balanceVisible by remember { mutableStateOf(true) }
+    val floatTransition = rememberInfiniteTransition(label = "heroCardFloat")
+    val cardFloatPhase by floatTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 5200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "cardFloatPhase"
+    )
 
     WalletGradientCard(
-        modifier = modifier,
+        modifier = modifier.graphicsLayer {
+            rotationX = sin(cardFloatPhase) * 2.2f
+            rotationY = sin(cardFloatPhase * 0.7f) * 3.0f
+            cameraDistance = 14f * density
+        },
         colors = listOf(WalletNavyDeep, WalletNavyMid, WalletBlueElectric)
     ) {
         Row(
@@ -518,13 +582,39 @@ fun HeroCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // Metallic EMV Wallet Chip Graphic
+                Canvas(
+                    modifier = Modifier
+                        .size(width = 30.dp, height = 22.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                ) {
+                    drawRoundRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(Color(0xFFFFDF8E), WalletGoldAccent, Color(0xFFC98212))
+                        ),
+                        cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
+                    )
+                    drawLine(
+                        color = Color(0xFF7D4E00).copy(alpha = 0.45f),
+                        start = Offset(0f, size.height * 0.5f),
+                        end = Offset(size.width, size.height * 0.5f),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                    drawLine(
+                        color = Color(0xFF7D4E00).copy(alpha = 0.45f),
+                        start = Offset(size.width * 0.5f, 0f),
+                        end = Offset(size.width * 0.5f, size.height),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "MYGP WALLET",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
                     ),
-                    color = Color.White.copy(alpha = 0.72f)
+                    color = Color.White.copy(alpha = 0.78f)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 IconButton(
@@ -534,7 +624,7 @@ fun HeroCard(
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
                         contentDescription = "Refresh Balance",
-                        tint = Color.White.copy(alpha = 0.85f),
+                        tint = Color.White.copy(alpha = 0.88f),
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -542,7 +632,8 @@ fun HeroCard(
 
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = Color.White.copy(alpha = 0.16f)
+                color = Color.White.copy(alpha = 0.16f),
+                border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.25f))
             ) {
                 Text(
                     text = "PREPAID  |  $phoneNumber",
@@ -578,7 +669,7 @@ fun HeroCard(
                 Icon(
                     imageVector = if (balanceVisible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
                     contentDescription = "Toggle Balance",
-                    tint = Color.White.copy(alpha = 0.8f),
+                    tint = Color.White.copy(alpha = 0.85f),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -754,13 +845,19 @@ fun UsageMetricCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             Box(
-                modifier = Modifier.size(64.dp),
+                modifier = Modifier.size(68.dp),
                 contentAlignment = Alignment.Center
             ) {
-                val trackColor = progressColor.copy(alpha = 0.15f)
+                val trackColor = progressColor.copy(alpha = 0.14f)
 
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val strokeWidth = 6.dp.toPx()
+                    val strokeWidth = 6.5.dp.toPx()
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(progressColor.copy(alpha = 0.14f), Color.Transparent)
+                        ),
+                        radius = size.minDimension * 0.48f
+                    )
                     drawCircle(
                         color = trackColor,
                         style = Stroke(width = strokeWidth)
@@ -771,17 +868,26 @@ fun UsageMetricCard(
                     progress = { currentProgress },
                     modifier = Modifier.fillMaxSize(),
                     color = progressColor,
-                    strokeWidth = 6.dp,
+                    strokeWidth = 6.5.dp,
                     trackColor = Color.Transparent,
                     strokeCap = StrokeCap.Round
                 )
 
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = progressColor,
-                    modifier = Modifier.size(24.dp)
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = progressColor.copy(alpha = 0.14f),
+                    border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.65f)),
+                    modifier = Modifier.size(38.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = progressColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -856,7 +962,7 @@ fun QuickServices(
         }
 
         val rows = (displayActions.size + 3) / 4
-        val gridHeight = (rows * 105).dp
+        val gridHeight = (rows * 112).dp
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(4),
@@ -886,15 +992,28 @@ fun QuickServiceItem(
     val icon = remember(action.iconName) {
         getQuickActionIcon(action.iconName)
     }
+    val accentTint = remember(action.id) {
+        getQuickActionTint(action.id)
+    }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.65f),
+                    accentTint.copy(alpha = 0.24f),
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                )
+            )
+        ),
+        shadowElevation = 2.dp
     ) {
         Box(modifier = Modifier.padding(8.dp)) {
             Column(
@@ -906,16 +1025,16 @@ fun QuickServiceItem(
             ) {
                 WalletIconBadge(
                     icon = icon,
-                    tint = GpCyanPrimary,
-                    sizeDp = 42
+                    tint = accentTint,
+                    sizeDp = 46
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(7.dp))
 
                 Text(
                     text = action.title,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
@@ -928,14 +1047,15 @@ fun QuickServiceItem(
             if (action.badgeText != null) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = GpOrangeAccent,
+                    color = accentTint,
+                    shadowElevation = 2.dp,
                     modifier = Modifier.align(Alignment.TopEnd)
                 ) {
                     Text(
                         text = action.badgeText,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.ExtraBold
                         ),
                         color = Color.White,
                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
@@ -1097,10 +1217,17 @@ fun PromoOffersCarousel(
                 val palette = gradients[index % gradients.size]
                 Card(
                     modifier = Modifier
-                        .width(248.dp)
+                        .width(256.dp)
                         .clickable { onOfferClick(offer) },
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                    border = BorderStroke(
+                        1.dp,
+                        Brush.linearGradient(
+                            colors = listOf(Color.White.copy(alpha = 0.36f), Color.White.copy(alpha = 0.08f))
+                        )
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
                 ) {
                     Box(
                         modifier = Modifier
@@ -1109,15 +1236,27 @@ fun PromoOffersCarousel(
                             .padding(16.dp)
                     ) {
                         Column {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = Color.White.copy(alpha = 0.22f)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = offer.discountTag,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Color.White.copy(alpha = 0.22f)
+                                ) {
+                                    Text(
+                                        text = offer.discountTag,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = null,
+                                    tint = Color.White.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.height(10.dp))
@@ -1291,10 +1430,19 @@ fun LifestyleSpotlightSection(
                 .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items.take(5).forEach { item ->
+            val spotlightColors = listOf(
+                WalletBlueElectric,
+                GpOrangeAccent,
+                GpGreenAccent,
+                WalletPurpleAccent,
+                WalletSkyAccent
+            )
+            items.take(5).forEachIndexed { index, item ->
+                val itemColor = spotlightColors[index % spotlightColors.size]
                 WalletSurfaceCard(
                     onClick = onOpenHubClick,
-                    modifier = Modifier.width(168.dp)
+                    modifier = Modifier.width(172.dp),
+                    borderColor = itemColor.copy(alpha = 0.30f)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Row(
@@ -1304,13 +1452,13 @@ fun LifestyleSpotlightSection(
                         ) {
                             WalletIconBadge(
                                 icon = Icons.Rounded.Explore,
-                                tint = GpCyanPrimary,
-                                sizeDp = 36
+                                tint = itemColor,
+                                sizeDp = 40
                             )
                             item.badgeText?.let { badge ->
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
-                                    color = GpOrangeAccent
+                                    color = itemColor
                                 ) {
                                     Text(
                                         text = badge,
@@ -1649,39 +1797,44 @@ fun MyGpBottomNavBar(
         BottomNavItem(4, "Menu", Icons.Rounded.Menu)
     )
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 10.dp,
+        border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+    ) {
         NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = Color.Transparent,
             tonalElevation = 0.dp
         ) {
-        items.forEach { item ->
-            NavigationBarItem(
-                selected = selectedTab == item.index,
-                onClick = { onTabSelected(item.index) },
-                icon = {
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = item.label
-                    )
-                },
-                label = {
-                    Text(
-                        text = item.label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = if (selectedTab == item.index) FontWeight.Bold else FontWeight.Normal
+            items.forEach { item ->
+                NavigationBarItem(
+                    selected = selectedTab == item.index,
+                    onClick = { onTabSelected(item.index) },
+                    icon = {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = item.label
                         )
+                    },
+                    label = {
+                        Text(
+                            text = item.label,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = if (selectedTab == item.index) FontWeight.Bold else FontWeight.Medium
+                            )
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            )
-        }
+            }
         }
     }
 }
@@ -1707,6 +1860,24 @@ fun getQuickActionIcon(iconName: String): ImageVector {
         "receipt", "bills" -> Icons.AutoMirrored.Rounded.ReceiptLong
         "public", "roaming" -> Icons.Rounded.Public
         else -> Icons.Rounded.Widgets
+    }
+}
+
+fun getQuickActionTint(actionId: String): Color {
+    return when (actionId.lowercase(Locale.US)) {
+        "flexiplan" -> WalletBlueElectric
+        "gift" -> GpOrangeAccent
+        "transfer" -> GpGreenAccent
+        "internet" -> WalletSkyAccent
+        "offers" -> WalletPurpleAccent
+        "minute" -> Color(0xFF0EA5E9)
+        "points" -> WalletGoldAccent
+        "emergency" -> Color(0xFFEF4444)
+        "history" -> Color(0xFF6366F1)
+        "services" -> Color(0xFF14B8A6)
+        "bills" -> Color(0xFF10B981)
+        "roaming" -> Color(0xFF3B82F6)
+        else -> GpCyanPrimary
     }
 }
 
