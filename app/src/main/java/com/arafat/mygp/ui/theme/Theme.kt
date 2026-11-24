@@ -28,7 +28,8 @@ private val LightColorScheme = lightColorScheme(
     surface = GpSurfaceLight,
     onSurface = GpOnSurfaceLight,
     surfaceVariant = GpSurfaceVariantLight,
-    onSurfaceVariant = GpOnSurfaceVariantLight
+    onSurfaceVariant = GpOnSurfaceVariantLight,
+    outlineVariant = WalletOutlineLight
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -49,13 +50,14 @@ private val DarkColorScheme = darkColorScheme(
     surface = GpSurfaceDark,
     onSurface = GpOnSurfaceDark,
     surfaceVariant = GpSurfaceVariantDark,
-    onSurfaceVariant = GpOnSurfaceVariantDark
+    onSurfaceVariant = GpOnSurfaceVariantDark,
+    outlineVariant = WalletOutlineDark
 )
 
 @Composable
 fun MYGPTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {

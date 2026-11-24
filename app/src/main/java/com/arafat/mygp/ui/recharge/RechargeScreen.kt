@@ -1,7 +1,5 @@
 package com.arafat.mygp.ui.recharge
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -17,26 +16,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,12 +41,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.arafat.mygp.ui.components.WalletGradientCard
+import com.arafat.mygp.ui.components.WalletIconBadge
+import com.arafat.mygp.ui.components.WalletSurfaceCard
+import com.arafat.mygp.ui.components.WalletTopBar
 import com.arafat.mygp.ui.theme.GpCyanPrimary
 import com.arafat.mygp.ui.theme.GpGreenAccent
 import com.arafat.mygp.ui.theme.GpOrangeAccent
+import com.arafat.mygp.ui.theme.WalletBlueElectric
+import com.arafat.mygp.ui.theme.WalletNavyDeep
+import com.arafat.mygp.ui.theme.WalletNavyMid
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RechargeScreen(
     userPhoneNumber: String,
@@ -74,22 +73,12 @@ fun RechargeScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Mobile Recharge",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                }
+            WalletTopBar(
+                title = "Top Up Wallet",
+                subtitle = "Instant prepaid mobile recharge",
+                onBack = onBack
             )
         }
     ) { innerPadding ->
@@ -97,100 +86,98 @@ fun RechargeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
+            WalletGradientCard(
+                colors = listOf(WalletNavyDeep, WalletNavyMid, WalletBlueElectric)
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
                         Text(
-                            text = "Current Balance",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            text = "CURRENT WALLET BALANCE",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White.copy(alpha = 0.72f)
                         )
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = String.format(Locale.US, "Tk %.2f", currentBalanceBdt),
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = Color.White
                         )
                     }
                     Icon(
                         imageVector = Icons.Rounded.AccountBalanceWallet,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(32.dp)
+                        tint = Color.White.copy(alpha = 0.9f),
+                        modifier = Modifier.size(34.dp)
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            Text(
-                text = "Mobile Number",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedTextField(
-                value = phoneNumber,
-                onValueChange = { input ->
-                    phoneNumber = input.filter { it.isDigit() }.take(11)
-                },
-                leadingIcon = {
-                    Icon(imageVector = Icons.Rounded.PhoneAndroid, contentDescription = null)
-                },
-                label = { Text("GP Number (017 / 013)") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            Text(
-                text = "Recharge Amount (BDT)",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedTextField(
-                value = amountText,
-                onValueChange = { input ->
-                    amountText = input.filter { it.isDigit() }.take(5)
-                },
-                prefix = { Text("Tk ") },
-                label = { Text("Amount (Min Tk 10)") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                quickAmounts.forEach { amt ->
-                    val isSelected = amountText == amt.toString()
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { amountText = amt.toString() },
-                        label = { Text("Tk $amt") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = GpCyanPrimary,
-                            selectedLabelColor = Color.White
-                        )
+            WalletSurfaceCard {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "Recipient & Amount",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = phoneNumber,
+                        onValueChange = { input ->
+                            phoneNumber = input.filter { it.isDigit() }.take(11)
+                        },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Rounded.PhoneAndroid, contentDescription = null)
+                        },
+                        label = { Text("GP Number (017 / 013)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    OutlinedTextField(
+                        value = amountText,
+                        onValueChange = { input ->
+                            amountText = input.filter { it.isDigit() }.take(5)
+                        },
+                        prefix = { Text("Tk ") },
+                        label = { Text("Amount (Min Tk 10)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        quickAmounts.forEach { amt ->
+                            val isSelected = amountText == amt.toString()
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { amountText = amt.toString() },
+                                label = { Text("Tk $amt") },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = WalletNavyDeep,
+                                    selectedLabelColor = Color.White
+                                )
+                            )
+                        }
+                    }
                 }
             }
 
@@ -204,31 +191,32 @@ fun RechargeScreen(
 
             paymentMethods.forEach { method ->
                 val isSelected = selectedMethod == method
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .clickable { selectedMethod = method },
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(
-                        width = if (isSelected) 2.dp else 1.dp,
-                        color = if (isSelected) GpCyanPrimary else MaterialTheme.colorScheme.outlineVariant
-                    ),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                WalletSurfaceCard(
+                    onClick = { selectedMethod = method },
+                    borderColor = if (isSelected) GpCyanPrimary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(vertical = 4.dp)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = method,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            WalletIconBadge(
+                                icon = Icons.Rounded.AccountBalanceWallet,
+                                tint = if (isSelected) GpCyanPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                sizeDp = 36
                             )
-                        )
+                            Text(
+                                text = method,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                ),
+                                modifier = Modifier.padding(start = 12.dp)
+                            )
+                        }
                         if (isSelected) {
                             Icon(
                                 imageVector = Icons.Rounded.CheckCircle,
@@ -241,7 +229,7 @@ fun RechargeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             Button(
                 onClick = {
@@ -258,8 +246,8 @@ fun RechargeScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
+                    .height(54.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = GpOrangeAccent,
                     contentColor = Color.White
@@ -270,6 +258,7 @@ fun RechargeScreen(
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 

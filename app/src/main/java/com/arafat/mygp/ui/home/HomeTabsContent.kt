@@ -31,7 +31,6 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
@@ -49,7 +48,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -72,11 +70,17 @@ import com.arafat.mygp.data.model.LifestyleItem
 import com.arafat.mygp.data.model.OfferItem
 import com.arafat.mygp.data.model.PackCategory
 import com.arafat.mygp.data.model.PackItem
-import com.arafat.mygp.ui.theme.GpCyanDark
-import com.arafat.mygp.ui.theme.GpCyanLight
+import com.arafat.mygp.ui.components.WalletGradientCard
+import com.arafat.mygp.ui.components.WalletIconBadge
+import com.arafat.mygp.ui.components.WalletSurfaceCard
 import com.arafat.mygp.ui.theme.GpCyanPrimary
 import com.arafat.mygp.ui.theme.GpGreenAccent
 import com.arafat.mygp.ui.theme.GpOrangeAccent
+import com.arafat.mygp.ui.theme.WalletBlueElectric
+import com.arafat.mygp.ui.theme.WalletGoldAccent
+import com.arafat.mygp.ui.theme.WalletNavyDeep
+import com.arafat.mygp.ui.theme.WalletNavyMid
+import com.arafat.mygp.ui.theme.WalletPurpleAccent
 import java.util.Locale
 
 @Composable
@@ -108,16 +112,16 @@ fun OffersTabContent(
             .padding(16.dp)
     ) {
         Text(
-            text = "MyGP Offers & Packs",
+            text = "Offers & Packs",
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
         )
         Text(
-            text = "Buy for yourself or gift any pack to a friend",
+            text = "Buy with wallet balance or gift to a friend",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         OutlinedTextField(
             value = searchQuery,
@@ -125,7 +129,7 @@ fun OffersTabContent(
             placeholder = { Text("Search GB, minutes, validity...") },
             leadingIcon = { Icon(imageVector = Icons.Rounded.Search, contentDescription = null) },
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -155,7 +159,7 @@ fun OffersTabContent(
         if (specialOffers.isNotEmpty() && searchQuery.isBlank() && selectedCategory == null) {
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Exclusive My Offers",
+                text = "Featured Deals",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -168,32 +172,34 @@ fun OffersTabContent(
                 specialOffers.forEach { offer ->
                     Card(
                         modifier = Modifier
-                            .width(250.dp)
+                            .width(256.dp)
                             .clickable { offer.packId?.let(onPackClick) },
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = Color.Transparent)
                     ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(
-                                    Brush.linearGradient(listOf(GpCyanDark, GpCyanPrimary))
+                                    Brush.linearGradient(
+                                        listOf(WalletNavyDeep, WalletNavyMid, WalletBlueElectric)
+                                    )
                                 )
                                 .padding(16.dp)
                         ) {
                             Column {
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(10.dp),
                                     color = GpOrangeAccent
                                 ) {
                                     Text(
                                         text = offer.discountTag,
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                         color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(10.dp))
                                 Text(
                                     text = offer.title,
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -205,7 +211,7 @@ fun OffersTabContent(
                                 Text(
                                     text = offer.description,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.85f),
+                                    color = Color.White.copy(alpha = 0.82f),
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -218,30 +224,25 @@ fun OffersTabContent(
 
         Spacer(modifier = Modifier.height(18.dp))
         Text(
-            text = "Available Packs (${filteredPacks.size})",
+            text = "All Packs (${filteredPacks.size})",
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
         )
         Spacer(modifier = Modifier.height(8.dp))
 
         filteredPacks.forEach { pack ->
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 5.dp)
-                    .clickable { onPackClick(pack.id) },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            WalletSurfaceCard(
+                onClick = { onPackClick(pack.id) },
+                modifier = Modifier.padding(vertical = 5.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
+                        .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             pack.tagText?.let { tag ->
@@ -252,15 +253,15 @@ fun OffersTabContent(
                                     Text(
                                         text = tag,
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        color = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                     )
                                 }
                             }
                             Text(
                                 text = "+${pack.gpPointsEarned} pts",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = GpOrangeAccent
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = WalletGoldAccent
                             )
                         }
 
@@ -276,12 +277,13 @@ fun OffersTabContent(
                         )
                     }
 
-                    Column(horizontalAlignment = Alignment.End) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = String.format(Locale.US, "Tk %.0f", pack.priceBdt),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                             color = GpCyanPrimary
                         )
+                        Spacer(modifier = Modifier.width(4.dp))
                         IconButton(onClick = { onGiftPackClick(pack.id) }) {
                             Icon(
                                 imageVector = Icons.Rounded.CardGiftcard,
@@ -303,9 +305,10 @@ private fun OfferFilterChip(label: String, selected: Boolean, onClick: () -> Uni
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label) },
+        label = { Text(label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
+        shape = RoundedCornerShape(12.dp),
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = GpCyanPrimary,
+            selectedContainerColor = WalletNavyDeep,
             selectedLabelColor = Color.White
         )
     )
@@ -329,77 +332,70 @@ fun LifestyleTabContent(
             .padding(16.dp)
     ) {
         Text(
-            text = "Lifestyle & Entertainment",
+            text = "Lifestyle & Services",
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
         )
         Text(
-            text = "Streaming, sports, payments and daily rewards",
+            text = "Streaming, utility payments, sports and daily rewards",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+        WalletGradientCard(
+            colors = listOf(WalletNavyDeep, WalletNavyMid, WalletPurpleAccent)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(GpCyanDark, GpCyanPrimary, GpCyanLight)
-                        )
-                    )
-                    .padding(18.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Daily Check-in Bonus",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = if (dailySpinClaimed) {
-                                "Today's 100 MB + 25 pts claimed!"
-                            } else {
-                                "Claim free 100 MB Data + 25 GP Points"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.9f)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Button(
-                        onClick = {
-                            onClaimDailySpin()
-                                .onSuccess { spinMessage = it }
-                                .onFailure { spinMessage = it.message }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "DAILY WALLET REWARD",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White.copy(alpha = 0.72f)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Daily Check-in Bonus",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = if (dailySpinClaimed) {
+                            "100 MB + 25 GP Points claimed today"
+                        } else {
+                            "Claim free 100 MB Data + 25 GP Points"
                         },
-                        enabled = !dailySpinClaimed,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = GpOrangeAccent,
-                            contentColor = Color.White
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Casino,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (dailySpinClaimed) "Claimed" else "Claim")
-                    }
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.88f)
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Button(
+                    onClick = {
+                        onClaimDailySpin()
+                            .onSuccess { spinMessage = it }
+                            .onFailure { spinMessage = it.message }
+                    },
+                    enabled = !dailySpinClaimed,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = GpGreenAccent,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Casino,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(if (dailySpinClaimed) "Claimed" else "Claim")
                 }
             }
         }
@@ -407,14 +403,9 @@ fun LifestyleTabContent(
         Spacer(modifier = Modifier.height(18.dp))
 
         lifestyleItems.forEach { item ->
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 5.dp)
-                    .clickable { selectedItem = item },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            WalletSurfaceCard(
+                onClick = { selectedItem = item },
+                modifier = Modifier.padding(vertical = 5.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -422,19 +413,11 @@ fun LifestyleTabContent(
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(46.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Explore,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                    }
+                    WalletIconBadge(
+                        icon = Icons.Rounded.Explore,
+                        tint = GpCyanPrimary,
+                        sizeDp = 46
+                    )
 
                     Spacer(modifier = Modifier.width(12.dp))
 
@@ -471,7 +454,7 @@ fun LifestyleTabContent(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "${item.category}  |  ${item.priceText}",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                             color = GpCyanPrimary
                         )
                     }
@@ -481,15 +464,15 @@ fun LifestyleTabContent(
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = if (item.isSubscribed) {
-                            GpGreenAccent.copy(alpha = 0.15f)
+                            GpGreenAccent.copy(alpha = 0.14f)
                         } else {
-                            MaterialTheme.colorScheme.surfaceVariant
+                            MaterialTheme.colorScheme.primaryContainer
                         }
                     ) {
                         Text(
                             text = if (item.isSubscribed) "Active" else "Open",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = if (item.isSubscribed) GpGreenAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (item.isSubscribed) GpGreenAccent else MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
@@ -580,71 +563,59 @@ fun MenuTabContent(
             .padding(16.dp)
     ) {
         Text(
-            text = "MyGP Menu",
+            text = "Wallet & Menu",
             style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onNavigateToProfile),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+        WalletGradientCard(
+            modifier = Modifier.clickable(onClick = onNavigateToProfile),
+            colors = listOf(WalletNavyDeep, WalletNavyMid, WalletBlueElectric)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(listOf(GpCyanDark, GpCyanPrimary))
-                    )
-                    .padding(16.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.2f)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.22f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = getUserInitials(uiState.user.name),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
-                        )
-                    }
+                    Text(
+                        text = getUserInitials(uiState.user.name),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White
+                    )
+                }
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(12.dp))
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = uiState.user.name,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
-                        )
-                        Text(
-                            text = "${uiState.user.phoneNumber}  |  ${uiState.user.starStatus}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.9f)
-                        )
-                    }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = uiState.user.name,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White
+                    )
+                    Text(
+                        text = "${uiState.user.phoneNumber}  |  ${uiState.user.starStatus}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.85f)
+                    )
+                }
 
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = GpOrangeAccent,
-                        modifier = Modifier.clickable(onClick = onNavigateToGpPoints)
-                    ) {
-                        Text(
-                            text = "${uiState.user.gpPoints} pts",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
-                    }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = WalletGoldAccent,
+                    modifier = Modifier.clickable(onClick = onNavigateToGpPoints)
+                ) {
+                    Text(
+                        text = "${uiState.user.gpPoints} pts",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
                 }
             }
         }
@@ -653,131 +624,116 @@ fun MenuTabContent(
 
         MenuSectionTitle("Send Gifts & Share")
         Spacer(modifier = Modifier.height(8.dp))
-        OutlinedCard(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column {
-                MenuRowItem(
-                    icon = Icons.Rounded.CardGiftcard,
-                    iconTint = GpOrangeAccent,
-                    title = "Send a Gift Pack",
-                    subtitle = "Gift internet, minutes or combo packs to friends",
-                    badgeText = "Popular",
-                    onClick = onNavigateToGiftPack
-                )
-                HorizontalDivider()
-                MenuRowItem(
-                    icon = Icons.Rounded.SwapHoriz,
-                    iconTint = GpCyanPrimary,
-                    title = "Balance Share",
-                    subtitle = "Transfer Tk 10 - Tk 500 to another GP number",
-                    onClick = onNavigateToBalanceTransfer
-                )
-                HorizontalDivider()
-                MenuRowItem(
-                    icon = Icons.Rounded.Tune,
-                    iconTint = GpGreenAccent,
-                    title = "Custom Flexiplan Gift",
-                    subtitle = "Create a custom data & voice plan for someone",
-                    onClick = onNavigateToFlexiplan
-                )
-            }
+        WalletSurfaceCard {
+            MenuRowItem(
+                icon = Icons.Rounded.CardGiftcard,
+                iconTint = GpOrangeAccent,
+                title = "Send a Gift Pack",
+                subtitle = "Gift internet, minutes or combo packs to friends",
+                badgeText = "Popular",
+                onClick = onNavigateToGiftPack
+            )
+            MenuRowDivider()
+            MenuRowItem(
+                icon = Icons.Rounded.SwapHoriz,
+                iconTint = GpCyanPrimary,
+                title = "Balance Share",
+                subtitle = "Transfer Tk 10 - Tk 500 to another GP number",
+                onClick = onNavigateToBalanceTransfer
+            )
+            MenuRowDivider()
+            MenuRowItem(
+                icon = Icons.Rounded.Tune,
+                iconTint = GpGreenAccent,
+                title = "Custom Flexiplan Gift",
+                subtitle = "Create a custom data & voice plan for someone",
+                onClick = onNavigateToFlexiplan
+            )
         }
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        MenuSectionTitle("Account & Balance")
+        MenuSectionTitle("Account & Wallet")
         Spacer(modifier = Modifier.height(8.dp))
-        OutlinedCard(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column {
-                MenuRowItem(
-                    icon = Icons.Rounded.Add,
-                    iconTint = GpOrangeAccent,
-                    title = "Mobile Recharge",
-                    subtitle = String.format(Locale.US, "Current balance: Tk %.2f", uiState.balanceInfo.mainBalanceBdt),
-                    onClick = onNavigateToRecharge
-                )
-                HorizontalDivider()
-                MenuRowItem(
-                    icon = Icons.Rounded.AccountBalanceWallet,
-                    iconTint = GpCyanPrimary,
-                    title = "Emergency Balance",
-                    subtitle = String.format(Locale.US, "Current due: Tk %.0f", uiState.balanceInfo.emergencyBalanceBdt),
-                    onClick = onNavigateToEmergency
-                )
-                HorizontalDivider()
-                MenuRowItem(
-                    icon = Icons.Rounded.Star,
-                    iconTint = GpOrangeAccent,
-                    title = "GP Points & Star Rewards",
-                    subtitle = "Redeem ${uiState.user.gpPoints} points for free GB & deals",
-                    onClick = onNavigateToGpPoints
-                )
-                HorizontalDivider()
-                MenuRowItem(
-                    icon = Icons.Rounded.History,
-                    iconTint = GpCyanPrimary,
-                    title = "Usage & Recharge History",
-                    subtitle = "${uiState.transactions.size} recent transactions",
-                    onClick = onNavigateToHistory
-                )
-            }
+        WalletSurfaceCard {
+            MenuRowItem(
+                icon = Icons.Rounded.Add,
+                iconTint = GpOrangeAccent,
+                title = "Mobile Recharge",
+                subtitle = String.format(Locale.US, "Wallet balance: Tk %.2f", uiState.balanceInfo.mainBalanceBdt),
+                onClick = onNavigateToRecharge
+            )
+            MenuRowDivider()
+            MenuRowItem(
+                icon = Icons.Rounded.AccountBalanceWallet,
+                iconTint = GpCyanPrimary,
+                title = "Emergency Balance",
+                subtitle = String.format(Locale.US, "Current due: Tk %.0f", uiState.balanceInfo.emergencyBalanceBdt),
+                onClick = onNavigateToEmergency
+            )
+            MenuRowDivider()
+            MenuRowItem(
+                icon = Icons.Rounded.Star,
+                iconTint = WalletGoldAccent,
+                title = "GP Points & Star Rewards",
+                subtitle = "Redeem ${uiState.user.gpPoints} points for free GB & deals",
+                onClick = onNavigateToGpPoints
+            )
+            MenuRowDivider()
+            MenuRowItem(
+                icon = Icons.Rounded.History,
+                iconTint = WalletPurpleAccent,
+                title = "Usage & Recharge History",
+                subtitle = "${uiState.transactions.size} recent transactions",
+                onClick = onNavigateToHistory
+            )
         }
 
         Spacer(modifier = Modifier.height(18.dp))
 
         MenuSectionTitle("SIM, Services & Support")
         Spacer(modifier = Modifier.height(8.dp))
-        OutlinedCard(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column {
-                MenuRowItem(
-                    icon = Icons.Rounded.GridOn,
-                    iconTint = GpCyanPrimary,
-                    title = "Welcome Tune & VAS",
-                    subtitle = "${uiState.vasServices.count { it.isActive }} active services",
-                    onClick = onNavigateToVas
-                )
-                HorizontalDivider()
-                MenuRowItem(
-                    icon = Icons.Rounded.Person,
-                    iconTint = GpGreenAccent,
-                    title = "My Account & F&F Numbers",
-                    subtitle = "${uiState.fnfNumbers.size} saved F&F contacts",
-                    onClick = onNavigateToProfile
-                )
-                HorizontalDivider()
-                MenuRowItem(
-                    icon = Icons.Rounded.Notifications,
-                    iconTint = GpOrangeAccent,
-                    title = "Notifications",
-                    subtitle = if (unreadNotifs > 0) "$unreadNotifs unread alerts" else "All caught up",
-                    badgeText = if (unreadNotifs > 0) "$unreadNotifs" else null,
-                    onClick = onNavigateToNotifications
-                )
-                HorizontalDivider()
-                MenuRowItem(
-                    icon = Icons.AutoMirrored.Rounded.HelpOutline,
-                    iconTint = GpCyanPrimary,
-                    title = "Help & Support (121)",
-                    subtitle = "24/7 digital assistant and FAQs",
-                    onClick = { showSupportDialog = true }
-                )
-                HorizontalDivider()
-                MenuRowItem(
-                    icon = Icons.AutoMirrored.Rounded.Logout,
-                    iconTint = MaterialTheme.colorScheme.error,
-                    title = "Log Out",
-                    subtitle = "Sign out of ${uiState.user.phoneNumber}",
-                    onClick = onLogout
-                )
-            }
+        WalletSurfaceCard {
+            MenuRowItem(
+                icon = Icons.Rounded.GridOn,
+                iconTint = GpCyanPrimary,
+                title = "Welcome Tune & VAS",
+                subtitle = "${uiState.vasServices.count { it.isActive }} active services",
+                onClick = onNavigateToVas
+            )
+            MenuRowDivider()
+            MenuRowItem(
+                icon = Icons.Rounded.Person,
+                iconTint = GpGreenAccent,
+                title = "My Account & F&F Numbers",
+                subtitle = "${uiState.fnfNumbers.size} saved F&F contacts",
+                onClick = onNavigateToProfile
+            )
+            MenuRowDivider()
+            MenuRowItem(
+                icon = Icons.Rounded.Notifications,
+                iconTint = GpOrangeAccent,
+                title = "Notifications",
+                subtitle = if (unreadNotifs > 0) "$unreadNotifs unread alerts" else "All caught up",
+                badgeText = if (unreadNotifs > 0) "$unreadNotifs" else null,
+                onClick = onNavigateToNotifications
+            )
+            MenuRowDivider()
+            MenuRowItem(
+                icon = Icons.AutoMirrored.Rounded.HelpOutline,
+                iconTint = GpCyanPrimary,
+                title = "Help & Support (121)",
+                subtitle = "24/7 digital assistant and FAQs",
+                onClick = { showSupportDialog = true }
+            )
+            MenuRowDivider()
+            MenuRowItem(
+                icon = Icons.AutoMirrored.Rounded.Logout,
+                iconTint = MaterialTheme.colorScheme.error,
+                title = "Log Out",
+                subtitle = "Sign out of ${uiState.user.phoneNumber}",
+                onClick = onLogout
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -815,6 +771,14 @@ private fun MenuSectionTitle(title: String) {
 }
 
 @Composable
+private fun MenuRowDivider() {
+    HorizontalDivider(
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
+}
+
+@Composable
 private fun MenuRowItem(
     icon: ImageVector,
     iconTint: Color,
@@ -827,23 +791,14 @@ private fun MenuRowItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            shape = CircleShape,
-            color = iconTint.copy(alpha = 0.14f),
-            modifier = Modifier.size(40.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
+        WalletIconBadge(
+            icon = icon,
+            tint = iconTint,
+            sizeDp = 42
+        )
 
         Spacer(modifier = Modifier.width(12.dp))
 

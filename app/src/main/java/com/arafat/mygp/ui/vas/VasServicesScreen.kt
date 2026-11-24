@@ -7,33 +7,27 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.arafat.mygp.data.model.VasService
+import com.arafat.mygp.ui.components.WalletSurfaceCard
+import com.arafat.mygp.ui.components.WalletTopBar
 import com.arafat.mygp.ui.theme.GpCyanPrimary
 import com.arafat.mygp.ui.theme.GpGreenAccent
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VasServicesScreen(
     services: List<VasService>,
@@ -43,22 +37,12 @@ fun VasServicesScreen(
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Value Added Services",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                }
+            WalletTopBar(
+                title = "Value Added Services",
+                subtitle = "Manage caller tunes & active subscriptions",
+                onBack = onBack
             )
         }
     ) { innerPadding ->
@@ -66,25 +50,12 @@ fun VasServicesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
-                Text(
-                    text = "Manage active caller tunes, alerts and subscriptions",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-
             items(services, key = { it.id }) { service ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                ) {
+                WalletSurfaceCard {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -104,7 +75,7 @@ fun VasServicesScreen(
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
                                     color = if (service.isActive) {
-                                        GpGreenAccent.copy(alpha = 0.15f)
+                                        GpGreenAccent.copy(alpha = 0.14f)
                                     } else {
                                         MaterialTheme.colorScheme.surfaceVariant
                                     }

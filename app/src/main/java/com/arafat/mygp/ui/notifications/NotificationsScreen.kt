@@ -1,6 +1,5 @@
 package com.arafat.mygp.ui.notifications
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,37 +8,32 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.arafat.mygp.data.model.NotificationItem
+import com.arafat.mygp.ui.components.WalletIconBadge
+import com.arafat.mygp.ui.components.WalletSurfaceCard
+import com.arafat.mygp.ui.components.WalletTopBar
 import com.arafat.mygp.ui.theme.GpCyanPrimary
 import com.arafat.mygp.ui.theme.GpOrangeAccent
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsScreen(
     notifications: List<NotificationItem>,
@@ -50,26 +44,16 @@ fun NotificationsScreen(
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Notifications",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                },
+            WalletTopBar(
+                title = "Notifications",
+                subtitle = "${notifications.count { !it.isRead }} unread alerts",
+                onBack = onBack,
                 actions = {
                     if (notifications.any { !it.isRead }) {
                         TextButton(onClick = onMarkAllRead) {
-                            Text("Mark all read")
+                            Text("Mark all")
                         }
                     }
                 }
@@ -94,22 +78,18 @@ fun NotificationsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .navigationBarsPadding()
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(notifications, key = { it.id }) { item ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onMarkRead(item.id) },
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (item.isRead) {
-                                MaterialTheme.colorScheme.surface
-                            } else {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
-                            }
-                        )
+                    WalletSurfaceCard(
+                        onClick = { onMarkRead(item.id) },
+                        borderColor = if (item.isRead) {
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                        } else {
+                            GpCyanPrimary.copy(alpha = 0.5f)
+                        }
                     ) {
                         Row(
                             modifier = Modifier
@@ -117,20 +97,11 @@ fun NotificationsScreen(
                                 .padding(14.dp),
                             verticalAlignment = Alignment.Top
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = GpCyanPrimary.copy(alpha = 0.14f),
-                                modifier = Modifier.size(40.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Notifications,
-                                        contentDescription = null,
-                                        tint = GpCyanPrimary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
+                            WalletIconBadge(
+                                icon = Icons.Rounded.Notifications,
+                                tint = if (item.isRead) MaterialTheme.colorScheme.onSurfaceVariant else GpCyanPrimary,
+                                sizeDp = 42
+                            )
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(

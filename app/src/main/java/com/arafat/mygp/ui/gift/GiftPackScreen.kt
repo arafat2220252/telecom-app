@@ -1,17 +1,15 @@
 package com.arafat.mygp.ui.gift
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,26 +18,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,20 +40,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.arafat.mygp.data.model.PackCategory
 import com.arafat.mygp.data.model.PackItem
-import com.arafat.mygp.ui.theme.GpCyanDark
+import com.arafat.mygp.ui.components.WalletGradientCard
+import com.arafat.mygp.ui.components.WalletIconBadge
+import com.arafat.mygp.ui.components.WalletSurfaceCard
+import com.arafat.mygp.ui.components.WalletTopBar
 import com.arafat.mygp.ui.theme.GpCyanPrimary
 import com.arafat.mygp.ui.theme.GpGreenAccent
 import com.arafat.mygp.ui.theme.GpOrangeAccent
+import com.arafat.mygp.ui.theme.WalletBlueElectric
+import com.arafat.mygp.ui.theme.WalletNavyDeep
+import com.arafat.mygp.ui.theme.WalletNavyMid
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GiftPackScreen(
     packs: List<PackItem>,
@@ -94,22 +91,12 @@ fun GiftPackScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Send a Gift Pack",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                }
+            WalletTopBar(
+                title = "Send a Gift",
+                subtitle = "Instant data & talktime gifting",
+                onBack = onBack
             )
         }
     ) { innerPadding ->
@@ -117,106 +104,85 @@ fun GiftPackScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+            WalletGradientCard(
+                colors = listOf(WalletNavyDeep, WalletNavyMid, WalletBlueElectric)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(GpCyanDark, GpCyanPrimary)
-                            )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WalletIconBadge(
+                        icon = Icons.Rounded.CardGiftcard,
+                        tint = Color.White,
+                        sizeDp = 48
+                    )
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column {
+                        Text(
+                            text = "MYGP GIFT STORE",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White.copy(alpha = 0.75f)
                         )
-                        .padding(18.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = Color.White.copy(alpha = 0.2f),
-                            modifier = Modifier.size(48.dp)
+                        Text(
+                            text = String.format(Locale.US, "Wallet Balance: Tk %.2f", mainBalanceBdt),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            WalletSurfaceCard {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "1. Recipient GP Number",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = recipientNumber,
+                        onValueChange = { input ->
+                            recipientNumber = input.filter { it.isDigit() }.take(11)
+                        },
+                        label = { Text("Enter 11-digit number (017XXXXXXXX)") },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Rounded.Person, contentDescription = null)
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (fnfNumbers.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CardGiftcard,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(28.dp)
-                                )
+                            fnfNumbers.forEach { num ->
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    modifier = Modifier.clickable { recipientNumber = num }
+                                ) {
+                                    Text(
+                                        text = num,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                }
                             }
                         }
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column {
-                            Text(
-                                text = "MyGP Gift Store",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
-                            )
-                            Text(
-                                text = String.format(
-                                    Locale.US,
-                                    "Gift data, minutes or bundles. Balance: Tk %.2f",
-                                    mainBalanceBdt
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.9f)
-                            )
-                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
-
-            Text(
-                text = "1. Recipient GP Number",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedTextField(
-                value = recipientNumber,
-                onValueChange = { input ->
-                    recipientNumber = input.filter { it.isDigit() }.take(11)
-                },
-                label = { Text("Enter 11-digit number (017XXXXXXXX)") },
-                leadingIcon = {
-                    Icon(imageVector = Icons.Rounded.Person, contentDescription = null)
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            if (fnfNumbers.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    fnfNumbers.forEach { num ->
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.clickable { recipientNumber = num }
-                        ) {
-                            Text(
-                                text = num,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = "2. Choose Gift Pack",
@@ -228,49 +194,26 @@ fun GiftPackScreen(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(
-                    selected = selectedCategory == null,
-                    onClick = { selectedCategory = null },
-                    label = { Text("All") }
-                )
-                FilterChip(
-                    selected = selectedCategory == PackCategory.INTERNET,
-                    onClick = { selectedCategory = PackCategory.INTERNET },
-                    label = { Text("Internet") }
-                )
-                FilterChip(
-                    selected = selectedCategory == PackCategory.MINUTE,
-                    onClick = { selectedCategory = PackCategory.MINUTE },
-                    label = { Text("Voice") }
-                )
-                FilterChip(
-                    selected = selectedCategory == PackCategory.BUNDLE,
-                    onClick = { selectedCategory = PackCategory.BUNDLE },
-                    label = { Text("Combo") }
-                )
+                GiftCategoryChip("All", selectedCategory == null) { selectedCategory = null }
+                GiftCategoryChip("Internet", selectedCategory == PackCategory.INTERNET) {
+                    selectedCategory = PackCategory.INTERNET
+                }
+                GiftCategoryChip("Voice", selectedCategory == PackCategory.MINUTE) {
+                    selectedCategory = PackCategory.MINUTE
+                }
+                GiftCategoryChip("Combo", selectedCategory == PackCategory.BUNDLE) {
+                    selectedCategory = PackCategory.BUNDLE
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
             filteredPacks.forEach { pack ->
                 val isSelected = pack.id == selectedPack?.id
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .clickable { selectedPackId = pack.id },
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(
-                        width = if (isSelected) 2.dp else 1.dp,
-                        color = if (isSelected) GpOrangeAccent else MaterialTheme.colorScheme.outlineVariant
-                    ),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isSelected) {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
-                        } else {
-                            MaterialTheme.colorScheme.surface
-                        }
-                    )
+                WalletSurfaceCard(
+                    onClick = { selectedPackId = pack.id },
+                    borderColor = if (isSelected) GpOrangeAccent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(vertical = 4.dp)
                 ) {
                     Row(
                         modifier = Modifier
@@ -292,50 +235,54 @@ fun GiftPackScreen(
                         }
                         Text(
                             text = String.format(Locale.US, "Tk %.0f", pack.priceBdt),
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = GpCyanPrimary
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = if (isSelected) GpOrangeAccent else GpCyanPrimary
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            Text(
-                text = "3. Personal Gift Message",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+            WalletSurfaceCard {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "3. Personal Gift Message",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = giftNote,
+                        onValueChange = { giftNote = it.take(80) },
+                        label = { Text("Write a short note") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
-            OutlinedTextField(
-                value = giftNote,
-                onValueChange = { giftNote = it.take(80) },
-                label = { Text("Write a short note") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                quickNotes.forEach { preset ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.clickable { giftNote = preset }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = preset,
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
+                        quickNotes.forEach { preset ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.clickable { giftNote = preset }
+                            ) {
+                                Text(
+                                    text = preset,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
             Button(
                 onClick = {
@@ -357,8 +304,8 @@ fun GiftPackScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
+                    .height(54.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = GpOrangeAccent,
                     contentColor = Color.White
@@ -380,7 +327,7 @@ fun GiftPackScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 
@@ -394,9 +341,7 @@ fun GiftPackScreen(
                     tint = if (dialogSuccess) GpGreenAccent else GpOrangeAccent
                 )
             },
-            title = {
-                Text(text = if (dialogSuccess) "Gift Sent" else "Gift Error")
-            },
+            title = { Text(text = if (dialogSuccess) "Gift Sent" else "Gift Error") },
             text = { Text(text = msg) },
             confirmButton = {
                 TextButton(
@@ -411,4 +356,18 @@ fun GiftPackScreen(
             }
         )
     }
+}
+
+@Composable
+private fun GiftCategoryChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        shape = RoundedCornerShape(12.dp),
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = WalletNavyDeep,
+            selectedLabelColor = Color.White
+        )
+    )
 }

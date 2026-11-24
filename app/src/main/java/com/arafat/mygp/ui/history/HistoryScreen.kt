@@ -9,16 +9,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.History
@@ -26,17 +25,13 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,16 +39,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.arafat.mygp.data.model.TransactionItem
 import com.arafat.mygp.data.model.TransactionType
+import com.arafat.mygp.ui.components.WalletIconBadge
+import com.arafat.mygp.ui.components.WalletSurfaceCard
+import com.arafat.mygp.ui.components.WalletTopBar
 import com.arafat.mygp.ui.theme.GpCyanPrimary
 import com.arafat.mygp.ui.theme.GpGreenAccent
 import com.arafat.mygp.ui.theme.GpOrangeAccent
+import com.arafat.mygp.ui.theme.WalletGoldAccent
+import com.arafat.mygp.ui.theme.WalletNavyDeep
+import com.arafat.mygp.ui.theme.WalletPurpleAccent
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
     transactions: List<TransactionItem>,
@@ -68,22 +69,12 @@ fun HistoryScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "History & Usage",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back"
-                        )
-                    }
-                }
+            WalletTopBar(
+                title = "Wallet Activity",
+                subtitle = "${transactions.size} recorded transactions",
+                onBack = onBack
             )
         }
     ) { innerPadding ->
@@ -91,6 +82,7 @@ fun HistoryScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
         ) {
             Row(
@@ -100,36 +92,22 @@ fun HistoryScreen(
                     .padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(
-                    selected = selectedFilter == null,
-                    onClick = { selectedFilter = null },
-                    label = { Text("All") }
-                )
-                FilterChip(
-                    selected = selectedFilter == TransactionType.RECHARGE,
-                    onClick = { selectedFilter = TransactionType.RECHARGE },
-                    label = { Text("Recharge") }
-                )
-                FilterChip(
-                    selected = selectedFilter == TransactionType.PACK_PURCHASE,
-                    onClick = { selectedFilter = TransactionType.PACK_PURCHASE },
-                    label = { Text("Packs") }
-                )
-                FilterChip(
-                    selected = selectedFilter == TransactionType.GIFT_SENT,
-                    onClick = { selectedFilter = TransactionType.GIFT_SENT },
-                    label = { Text("Gifts") }
-                )
-                FilterChip(
-                    selected = selectedFilter == TransactionType.BALANCE_TRANSFER,
-                    onClick = { selectedFilter = TransactionType.BALANCE_TRANSFER },
-                    label = { Text("Transfers") }
-                )
-                FilterChip(
-                    selected = selectedFilter == TransactionType.FLEXIPLAN,
-                    onClick = { selectedFilter = TransactionType.FLEXIPLAN },
-                    label = { Text("Flexiplan") }
-                )
+                HistoryFilterChip("All", selectedFilter == null) { selectedFilter = null }
+                HistoryFilterChip("Recharge", selectedFilter == TransactionType.RECHARGE) {
+                    selectedFilter = TransactionType.RECHARGE
+                }
+                HistoryFilterChip("Packs", selectedFilter == TransactionType.PACK_PURCHASE) {
+                    selectedFilter = TransactionType.PACK_PURCHASE
+                }
+                HistoryFilterChip("Gifts", selectedFilter == TransactionType.GIFT_SENT) {
+                    selectedFilter = TransactionType.GIFT_SENT
+                }
+                HistoryFilterChip("Transfers", selectedFilter == TransactionType.BALANCE_TRANSFER) {
+                    selectedFilter = TransactionType.BALANCE_TRANSFER
+                }
+                HistoryFilterChip("Flexiplan", selectedFilter == TransactionType.FLEXIPLAN) {
+                    selectedFilter = TransactionType.FLEXIPLAN
+                }
             }
 
             if (filtered.isEmpty()) {
@@ -168,6 +146,20 @@ fun HistoryScreen(
 }
 
 @Composable
+private fun HistoryFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        shape = RoundedCornerShape(12.dp),
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = WalletNavyDeep,
+            selectedLabelColor = Color.White
+        )
+    )
+}
+
+@Composable
 private fun TransactionCard(tx: TransactionItem) {
     val icon = when (tx.type) {
         TransactionType.RECHARGE -> Icons.Rounded.AccountBalanceWallet
@@ -188,35 +180,23 @@ private fun TransactionCard(tx: TransactionItem) {
     val accentColor = when (tx.type) {
         TransactionType.RECHARGE -> GpGreenAccent
         TransactionType.GIFT_SENT -> GpOrangeAccent
+        TransactionType.POINTS_REDEEM -> WalletGoldAccent
+        TransactionType.FLEXIPLAN -> WalletPurpleAccent
         else -> GpCyanPrimary
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
+    WalletSurfaceCard {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                shape = CircleShape,
-                color = accentColor.copy(alpha = 0.14f),
-                modifier = Modifier.size(44.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = accentColor,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
+            WalletIconBadge(
+                icon = icon,
+                tint = accentColor,
+                sizeDp = 44
+            )
 
             Spacer(modifier = Modifier.width(12.dp))
 
@@ -230,7 +210,7 @@ private fun TransactionCard(tx: TransactionItem) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = "${tx.dateText}  |  ${tx.status}",
                     style = MaterialTheme.typography.labelSmall,
@@ -246,12 +226,13 @@ private fun TransactionCard(tx: TransactionItem) {
                 )
             } else {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Text(
                         text = tx.status,
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }

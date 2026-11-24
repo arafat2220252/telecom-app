@@ -32,7 +32,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -69,9 +68,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.arafat.mygp.ui.components.WalletGradientCard
+import com.arafat.mygp.ui.components.WalletSurfaceCard
 import com.arafat.mygp.ui.theme.GpCyanDark
 import com.arafat.mygp.ui.theme.GpCyanLight
 import com.arafat.mygp.ui.theme.MYGPTheme
+import com.arafat.mygp.ui.theme.WalletBlueElectric
+import com.arafat.mygp.ui.theme.WalletNavyDeep
+import com.arafat.mygp.ui.theme.WalletNavyMid
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.time.Duration.Companion.seconds
@@ -125,15 +129,14 @@ fun LoginScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(24.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                // 1. GP Branded Header with language switch toggle button
                 GpBrandHeader(
                     currentLanguage = currentLanguage,
                     onLanguageToggle = { selectedLang ->
@@ -142,102 +145,107 @@ fun LoginScreen(
                     }
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Welcome Header Text
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                WalletGradientCard(
+                    colors = listOf(WalletNavyDeep, WalletNavyMid, WalletBlueElectric)
                 ) {
                     Text(
-                        text = if (uiState.isOtpSent) "Enter Verification Code" else "Welcome to MyGP",
-                        style = MaterialTheme.typography.headlineMedium.copy(
+                        text = if (uiState.isOtpSent) "VERIFICATION" else "SMART TELECOM WALLET",
+                        style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        ),
-                        textAlign = TextAlign.Center
+                            color = Color.White.copy(alpha = 0.72f)
+                        )
                     )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = if (uiState.isOtpSent) "Enter Verification Code" else "Welcome to MyGP",
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = if (uiState.isOtpSent)
                             "Enter the 4-digit OTP sent to +880 ${uiState.phoneNumber}"
                         else
-                            "Sign in with your Grameenphone mobile number to manage your account",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                            "Manage balance, gifts, packs and digital payments in one wallet.",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
                     )
                 }
 
-                // 2. Mobile Number Input Section
-                MobileNumberInputField(
-                    phoneNumber = uiState.phoneNumber,
-                    onPhoneNumberChanged = onPhoneNumberChanged,
-                    errorMessage = uiState.errorMessage,
-                    enabled = !uiState.isOtpSent
-                )
-
-                // 3. 4-digit OTP Code Input Boxes & Countdown Timer (Visible when OTP sent)
-                AnimatedVisibility(
-                    visible = uiState.isOtpSent,
-                    enter = fadeIn() + slideInVertically(),
-                    exit = fadeOut() + slideOutVertically()
-                ) {
+                WalletSurfaceCard {
                     Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(20.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        OtpCodeInputRow(
-                            otpCode = uiState.otpCode,
-                            onOtpCodeChanged = onOtpCodeChanged
+                        MobileNumberInputField(
+                            phoneNumber = uiState.phoneNumber,
+                            onPhoneNumberChanged = onPhoneNumberChanged,
+                            errorMessage = uiState.errorMessage,
+                            enabled = !uiState.isOtpSent
                         )
 
-                        // Live interactive countdown timer readout
-                        OtpTimerReadout(
-                            isOtpSent = uiState.isOtpSent,
-                            onResendClick = {
-                                Toast.makeText(context, "OTP resent to +880 ${uiState.phoneNumber}", Toast.LENGTH_SHORT).show()
-                                onSendOtp()
+                        AnimatedVisibility(
+                            visible = uiState.isOtpSent,
+                            enter = fadeIn() + slideInVertically(),
+                            exit = fadeOut() + slideOutVertically()
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                OtpCodeInputRow(
+                                    otpCode = uiState.otpCode,
+                                    onOtpCodeChanged = onOtpCodeChanged
+                                )
+
+                                OtpTimerReadout(
+                                    isOtpSent = uiState.isOtpSent,
+                                    onResendClick = {
+                                        Toast.makeText(
+                                            context,
+                                            "OTP resent to +880 ${uiState.phoneNumber}",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        onSendOtp()
+                                    }
+                                )
                             }
+                        }
+
+                        GradientActionButton(
+                            text = if (uiState.isOtpSent) "Verify & Login" else "Continue with OTP",
+                            onClick = {
+                                if (uiState.isOtpSent) {
+                                    onVerifyOtp()
+                                } else {
+                                    onSendOtp()
+                                }
+                            },
+                            enabled = if (uiState.isOtpSent) uiState.otpCode.length == 4 else uiState.phoneNumber.length >= 10,
+                            isLoading = uiState.isLoading
                         )
                     }
                 }
 
-                // 4. Gradient Action Button "Continue with OTP" / "Verify & Login"
-                GradientActionButton(
-                    text = if (uiState.isOtpSent) "Verify & Login" else "Continue with OTP",
-                    onClick = {
-                        if (uiState.isOtpSent) {
-                            onVerifyOtp()
-                        } else {
-                            onSendOtp()
-                        }
-                    },
-                    enabled = if (uiState.isOtpSent) uiState.otpCode.length == 4 else uiState.phoneNumber.length >= 10,
-                    isLoading = uiState.isLoading
-                )
-
-                // Quick Demo Login suggestion for seamless evaluation
                 if (!uiState.isOtpSent) {
-                    OutlinedCard(
+                    WalletSurfaceCard(
                         onClick = { onQuickLogin("01712345678") },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.outlinedCardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
-                        ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-                        modifier = Modifier.fillMaxWidth()
+                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.PhoneAndroid,
@@ -247,27 +255,32 @@ fun LoginScreen(
                                 )
                                 Text(
                                     text = "Quick Demo: 01712345678",
-                                    style = MaterialTheme.typography.labelMedium.copy(
+                                    style = MaterialTheme.typography.labelLarge.copy(
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 )
                             }
-                            Text(
-                                text = "Auto Fill",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = "Auto Fill",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
-                            )
+                            }
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            // 5. Biometric Face / Fingerprint Authentication Options Row
             BiometricAuthRow(
                 onBiometricClick = { method ->
                     Toast.makeText(context, "$method authentication successful", Toast.LENGTH_SHORT).show()
