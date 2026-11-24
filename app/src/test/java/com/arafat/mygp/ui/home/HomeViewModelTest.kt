@@ -152,4 +152,35 @@ class HomeViewModelTest {
         assertEquals(initialData + 1024.0, viewModel.uiState.value.balanceInfo.internetVolumeMb, 0.01)
         assertEquals(initialMins + 50, viewModel.uiState.value.balanceInfo.minutesRemaining)
     }
+
+    @Test
+    fun testUpdateProfileSetupValidatesAndAwardsBonusPoints() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+        val initialPoints = viewModel.uiState.value.user.gpPoints
+
+        val invalidEmailResult = viewModel.updateProfileSetup(
+            name = "Arafat",
+            email = "invalid-email",
+            userType = "Prepaid",
+            avatarColorIndex = 1,
+            autoPayEnabled = true
+        )
+        assertTrue(invalidEmailResult.isFailure)
+
+        val validResult = viewModel.updateProfileSetup(
+            name = "Arafat Hossain",
+            email = "arafat@mygp.com",
+            userType = "Postpaid",
+            avatarColorIndex = 2,
+            autoPayEnabled = true
+        )
+        assertTrue(validResult.isSuccess)
+        val updatedUser = viewModel.uiState.value.user
+        assertEquals("arafat@mygp.com", updatedUser.email)
+        assertEquals("Postpaid", updatedUser.userType)
+        assertEquals(2, updatedUser.avatarColorIndex)
+        assertTrue(updatedUser.autoPayEnabled)
+        assertTrue(updatedUser.profileCompleted)
+        assertEquals(initialPoints + 100, updatedUser.gpPoints)
+    }
 }

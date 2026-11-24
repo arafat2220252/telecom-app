@@ -715,8 +715,9 @@ fun MenuTabContent(
             MenuRowItem(
                 icon = Icons.Rounded.Person,
                 iconTint = GpGreenAccent,
-                title = "My Account & F&F Numbers",
+                title = "Profile Setup & F&F Numbers",
                 subtitle = "${uiState.fnfNumbers.size} saved F&F contacts",
+                badgeText = if (uiState.user.profileCompleted) "100%" else "Setup",
                 onClick = onNavigateToProfile
             )
             MenuRowDivider()

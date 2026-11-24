@@ -43,6 +43,9 @@ sealed interface NavRoute : NavKey {
 
     @Serializable
     data object Profile : NavRoute
+
+    @Serializable
+    data object AiAgent : NavRoute
 }
 
 enum class BottomNavTab(val route: NavRoute, val label: String, val iconName: String) {

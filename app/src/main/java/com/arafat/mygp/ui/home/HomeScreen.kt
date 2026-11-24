@@ -1,18 +1,26 @@
 package com.arafat.mygp.ui.home
 
 import android.content.res.Configuration
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +45,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CardGiftcard
@@ -48,6 +57,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LocalOffer
+import androidx.compose.material.icons.rounded.ManageAccounts
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Public
@@ -70,6 +80,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -118,7 +129,6 @@ import com.arafat.mygp.ui.components.WalletIconBadge
 import com.arafat.mygp.ui.components.WalletPillAction
 import com.arafat.mygp.ui.components.WalletSurfaceCard
 import com.arafat.mygp.ui.flexiplan.FlexiplanContent
-import com.arafat.mygp.ui.theme.GpCyanDark
 import com.arafat.mygp.ui.theme.GpCyanPrimary
 import com.arafat.mygp.ui.theme.GpGreenAccent
 import com.arafat.mygp.ui.theme.GpOrangeAccent
@@ -133,6 +143,7 @@ import kotlinx.coroutines.delay
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.time.Duration.Companion.seconds
 
@@ -150,6 +161,7 @@ fun HomeRoute(
     onNavigateToVas: () -> Unit = {},
     onNavigateToNotifications: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
+    onNavigateToAiAgent: () -> Unit = {},
     onLogout: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -191,6 +203,7 @@ fun HomeRoute(
         onNavigateToVas = onNavigateToVas,
         onNavigateToNotifications = onNavigateToNotifications,
         onNavigateToProfile = onNavigateToProfile,
+        onNavigateToAiAgent = onNavigateToAiAgent,
         onLogout = onLogout,
         modifier = modifier,
     )
@@ -218,12 +231,32 @@ fun HomeScreen(
     onNavigateToVas: () -> Unit = {},
     onNavigateToNotifications: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
+    onNavigateToAiAgent: () -> Unit = {},
     onLogout: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
+    var homeEntered by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        homeEntered = true
+    }
+
+    val entryAlpha by animateFloatAsState(
+        targetValue = if (homeEntered) 1f else 0f,
+        animationSpec = tween(durationMillis = 480),
+        label = "homeEntryAlpha"
+    )
+    val entryTranslateY by animateFloatAsState(
+        targetValue = if (homeEntered) 0f else 28f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessLow),
+        label = "homeEntrySlide"
+    )
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        floatingActionButton = {
+            MyGpAiAgentFab(onClick = onNavigateToAiAgent)
+        },
         bottomBar = {
             MyGpBottomNavBar(
                 selectedTab = uiState.selectedTab,
@@ -231,164 +264,185 @@ fun HomeScreen(
             )
         }
     ) { innerPadding ->
-        when (uiState.selectedTab) {
-            1 -> {
-                val displayPacks = uiState.allPacks.ifEmpty { uiState.featuredPacks }
-                OffersTabContent(
-                    packs = displayPacks,
-                    specialOffers = uiState.specialOffers,
-                    selectedCategory = uiState.selectedOfferCategory,
-                    onCategorySelected = onSelectOfferCategory,
-                    onPackClick = onPackClick,
-                    onGiftPackClick = { packId -> onGiftPackClick(packId) },
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
-            2 -> {
-                FlexiplanContent(
-                    mainBalanceBdt = uiState.balanceInfo.mainBalanceBdt,
-                    fnfNumbers = uiState.fnfNumbers,
-                    onPurchaseFlexiplan = onPurchaseFlexiplan,
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
-            3 -> {
-                LifestyleTabContent(
-                    lifestyleItems = uiState.lifestyleItems,
-                    dailySpinClaimed = uiState.dailySpinClaimed,
-                    onClaimDailySpin = onClaimDailySpin,
-                    onToggleLifestyle = onToggleLifestyle,
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
-            4 -> {
-                MenuTabContent(
-                    uiState = uiState,
-                    onNavigateToGiftPack = { onGiftPackClick(null) },
-                    onNavigateToBalanceTransfer = onNavigateToBalanceTransfer,
-                    onNavigateToFlexiplan = onNavigateToFlexiplan,
-                    onNavigateToRecharge = onRechargeClick,
-                    onNavigateToEmergency = onNavigateToEmergency,
-                    onNavigateToGpPoints = onNavigateToGpPoints,
-                    onNavigateToHistory = onNavigateToHistory,
-                    onNavigateToVas = onNavigateToVas,
-                    onNavigateToNotifications = onNavigateToNotifications,
-                    onNavigateToProfile = onNavigateToProfile,
-                    onLogout = onLogout,
-                    modifier = Modifier.padding(innerPadding)
-                )
-            }
-            else -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .verticalScroll(scrollState)
-                ) {
-                    HomeHeader(
-                        user = uiState.user,
-                        unreadNotificationCount = uiState.notifications.count { !it.isRead },
-                        onProfileClick = onNavigateToProfile,
-                        onNotificationClick = onNavigateToNotifications
+        AnimatedContent(
+            targetState = uiState.selectedTab,
+            transitionSpec = {
+                fadeIn(tween(220)) togetherWith fadeOut(tween(180))
+            },
+            label = "homeTabTransition"
+        ) { tab ->
+            when (tab) {
+                1 -> {
+                    val displayPacks = uiState.allPacks.ifEmpty { uiState.featuredPacks }
+                    OffersTabContent(
+                        packs = displayPacks,
+                        specialOffers = uiState.specialOffers,
+                        selectedCategory = uiState.selectedOfferCategory,
+                        onCategorySelected = onSelectOfferCategory,
+                        onPackClick = onPackClick,
+                        onGiftPackClick = { packId -> onGiftPackClick(packId) },
+                        modifier = Modifier.padding(innerPadding)
                     )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    HeroCard(
-                        balanceInfo = uiState.balanceInfo,
-                        phoneNumber = uiState.user.phoneNumber,
-                        onRechargeClick = onRechargeClick,
-                        onRefreshClick = onRefreshBalance,
-                        onGiftClick = { onGiftPackClick(null) },
-                        onShareClick = onNavigateToBalanceTransfer,
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                }
+                2 -> {
+                    FlexiplanContent(
+                        mainBalanceBdt = uiState.balanceInfo.mainBalanceBdt,
+                        fnfNumbers = uiState.fnfNumbers,
+                        onPurchaseFlexiplan = onPurchaseFlexiplan,
+                        modifier = Modifier.padding(innerPadding)
                     )
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    UsageDashboard(
-                        balanceInfo = uiState.balanceInfo,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-
-                    Spacer(modifier = Modifier.height(22.dp))
-
-                    QuickServices(
-                        quickActions = uiState.quickActions,
-                        onActionClick = onActionClick,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    FlashDealBanner(
-                        onGrabDealClick = { onPackClick("p9") },
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-
-                    if (uiState.specialOffers.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(22.dp))
-                        PromoOffersCarousel(
-                            offers = uiState.specialOffers,
-                            onOfferClick = { offer ->
-                                val targetPack = offer.packId
-                                if (targetPack != null) {
-                                    onPackClick(targetPack)
-                                } else {
-                                    onTabSelected(1)
-                                }
-                            },
-                            onSeeAllClick = { onTabSelected(1) }
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(22.dp))
-
-                    DailyBonusAndRewardsCard(
-                        gpPoints = uiState.user.gpPoints,
-                        starStatus = uiState.user.starStatus,
+                }
+                3 -> {
+                    LifestyleTabContent(
+                        lifestyleItems = uiState.lifestyleItems,
                         dailySpinClaimed = uiState.dailySpinClaimed,
-                        onClaimDailyBonus = onClaimDailySpin,
-                        onRedeemClick = onNavigateToGpPoints,
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        onClaimDailySpin = onClaimDailySpin,
+                        onToggleLifestyle = onToggleLifestyle,
+                        modifier = Modifier.padding(innerPadding)
                     )
-
-                    if (uiState.lifestyleItems.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(22.dp))
-                        LifestyleSpotlightSection(
-                            items = uiState.lifestyleItems,
-                            onOpenHubClick = { onTabSelected(3) }
+                }
+                4 -> {
+                    MenuTabContent(
+                        uiState = uiState,
+                        onNavigateToGiftPack = { onGiftPackClick(null) },
+                        onNavigateToBalanceTransfer = onNavigateToBalanceTransfer,
+                        onNavigateToFlexiplan = onNavigateToFlexiplan,
+                        onNavigateToRecharge = onRechargeClick,
+                        onNavigateToEmergency = onNavigateToEmergency,
+                        onNavigateToGpPoints = onNavigateToGpPoints,
+                        onNavigateToHistory = onNavigateToHistory,
+                        onNavigateToVas = onNavigateToVas,
+                        onNavigateToNotifications = onNavigateToNotifications,
+                        onNavigateToProfile = onNavigateToProfile,
+                        onLogout = onLogout,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
+                else -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .verticalScroll(scrollState)
+                            .graphicsLayer {
+                                alpha = entryAlpha
+                                translationY = entryTranslateY
+                            }
+                    ) {
+                        HomeHeader(
+                            user = uiState.user,
+                            unreadNotificationCount = uiState.notifications.count { !it.isRead },
+                            onProfileClick = onNavigateToProfile,
+                            onNotificationClick = onNavigateToNotifications,
+                            onAiClick = onNavigateToAiAgent
                         )
-                    }
 
-                    if (uiState.transactions.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(22.dp))
-                        RecentActivityPreview(
-                            transactions = uiState.transactions,
-                            onSeeAllClick = onNavigateToHistory,
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        HeroCard(
+                            balanceInfo = uiState.balanceInfo,
+                            phoneNumber = uiState.user.phoneNumber,
+                            onRechargeClick = onRechargeClick,
+                            onRefreshClick = onRefreshBalance,
+                            onGiftClick = { onGiftPackClick(null) },
+                            onShareClick = onNavigateToBalanceTransfer,
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
-                    }
 
-                    if (uiState.featuredPacks.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(22.dp))
-                        FeaturedPacksSection(
-                            packs = uiState.featuredPacks,
-                            onPackClick = onPackClick,
-                            onGiftPackClick = { packId -> onGiftPackClick(packId) },
-                            onSeeAllClick = { onTabSelected(1) },
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        ProfileSetupBanner(
+                            user = uiState.user,
+                            onSetupClick = onNavigateToProfile,
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        UsageDashboard(
+                            balanceInfo = uiState.balanceInfo,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(22.dp))
+
+                        QuickServices(
+                            quickActions = uiState.quickActions,
+                            onActionClick = onActionClick,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        FlashDealBanner(
+                            onGrabDealClick = { onPackClick("p9") },
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+
+                        if (uiState.specialOffers.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(22.dp))
+                            PromoOffersCarousel(
+                                offers = uiState.specialOffers,
+                                onOfferClick = { offer ->
+                                    val targetPack = offer.packId
+                                    if (targetPack != null) {
+                                        onPackClick(targetPack)
+                                    } else {
+                                        onTabSelected(1)
+                                    }
+                                },
+                                onSeeAllClick = { onTabSelected(1) }
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(22.dp))
+
+                        DailyBonusAndRewardsCard(
+                            gpPoints = uiState.user.gpPoints,
+                            starStatus = uiState.user.starStatus,
+                            dailySpinClaimed = uiState.dailySpinClaimed,
+                            onClaimDailyBonus = onClaimDailySpin,
+                            onRedeemClick = onNavigateToGpPoints,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+
+                        if (uiState.lifestyleItems.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(22.dp))
+                            LifestyleSpotlightSection(
+                                items = uiState.lifestyleItems,
+                                onOpenHubClick = { onTabSelected(3) }
+                            )
+                        }
+
+                        if (uiState.transactions.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(22.dp))
+                            RecentActivityPreview(
+                                transactions = uiState.transactions,
+                                onSeeAllClick = onNavigateToHistory,
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                        }
+
+                        if (uiState.featuredPacks.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(22.dp))
+                            FeaturedPacksSection(
+                                packs = uiState.featuredPacks,
+                                onPackClick = onPackClick,
+                                onGiftPackClick = { packId -> onGiftPackClick(packId) },
+                                onSeeAllClick = { onTabSelected(1) },
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(22.dp))
+
+                        ReferAndEarnCard(
+                            onGiftFriendClick = { onGiftPackClick(null) },
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(84.dp))
                     }
-
-                    Spacer(modifier = Modifier.height(22.dp))
-
-                    ReferAndEarnCard(
-                        onGiftFriendClick = { onGiftPackClick(null) },
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-
-                    Spacer(modifier = Modifier.height(28.dp))
                 }
             }
         }
@@ -401,7 +455,8 @@ fun HomeHeader(
     unreadNotificationCount: Int = 1,
     onProfileClick: () -> Unit,
     onNotificationClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAiClick: () -> Unit = {}
 ) {
     val greeting = remember {
         when (Calendar.getInstance()[Calendar.HOUR_OF_DAY]) {
@@ -515,33 +570,145 @@ fun HomeHeader(
             }
         }
 
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
-            shadowElevation = 3.dp,
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onNotificationClick)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                BadgedBox(
-                    badge = {
-                        if (unreadNotificationCount > 0) {
-                            Badge(containerColor = GpOrangeAccent) {
-                                Text(text = unreadNotificationCount.toString())
-                            }
-                        }
-                    }
-                ) {
+            Surface(
+                shape = CircleShape,
+                color = WalletPurpleAccent.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, WalletPurpleAccent.copy(alpha = 0.45f)),
+                shadowElevation = 3.dp,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onAiClick)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Rounded.Notifications,
-                        contentDescription = "Notifications",
-                        tint = MaterialTheme.colorScheme.onSurface
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = "AI Agent",
+                        tint = WalletPurpleAccent,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
+
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                shadowElevation = 3.dp,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onNotificationClick)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    BadgedBox(
+                        badge = {
+                            if (unreadNotificationCount > 0) {
+                                Badge(containerColor = GpOrangeAccent) {
+                                    Text(text = unreadNotificationCount.toString())
+                                }
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Notifications,
+                            contentDescription = "Notifications",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ProfileSetupBanner(
+    user: User,
+    onSetupClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val completedSteps = listOf(
+        user.name.trim().length >= 2,
+        user.phoneNumber.isNotBlank(),
+        user.email.trim().contains("@"),
+        user.autoPayEnabled || user.profileCompleted
+    ).count { it }
+    val progressTarget = (completedSteps / 4f).coerceIn(0.25f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = progressTarget,
+        animationSpec = tween(durationMillis = 600),
+        label = "homeProfileProgress"
+    )
+    val percent = (progressTarget * 100).toInt()
+    val accent = if (user.profileCompleted) GpGreenAccent else WalletBlueElectric
+
+    WalletSurfaceCard(
+        onClick = onSetupClick,
+        modifier = modifier,
+        borderColor = accent.copy(alpha = 0.35f)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    WalletIconBadge(
+                        icon = Icons.Rounded.ManageAccounts,
+                        tint = accent,
+                        sizeDp = 40
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = if (user.profileCompleted) "Profile Setup Complete ($percent%)" else "Profile Setup ($percent%)",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Text(
+                            text = if (user.profileCompleted) {
+                                "Email & Auto-Pay verified"
+                            } else {
+                                "Add email & Auto-Pay for +100 GP Points"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = accent.copy(alpha = 0.14f)
+                ) {
+                    Text(
+                        text = if (user.profileCompleted) "Edit" else "Setup",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = accent,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            LinearProgressIndicator(
+                progress = { animatedProgress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+                color = accent,
+                trackColor = accent.copy(alpha = 0.14f),
+                strokeCap = StrokeCap.Round
+            )
         }
     }
 }
@@ -649,18 +816,24 @@ fun HeroCard(
         Row(
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = if (balanceVisible) {
-                    String.format(Locale.US, "Tk %.2f", balanceInfo.mainBalanceBdt)
-                } else {
-                    "Tk ****.**"
-                },
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 34.sp
-                ),
-                color = Color.White
-            )
+            AnimatedContent(
+                targetState = balanceVisible,
+                transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(150)) },
+                label = "balanceRevealAnim"
+            ) { visible ->
+                Text(
+                    text = if (visible) {
+                        String.format(Locale.US, "Tk %.2f", balanceInfo.mainBalanceBdt)
+                    } else {
+                        "Tk ****.**"
+                    },
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 34.sp
+                    ),
+                    color = Color.White
+                )
+            }
             Spacer(modifier = Modifier.width(8.dp))
             IconButton(
                 onClick = { balanceVisible = !balanceVisible },
@@ -995,12 +1168,27 @@ fun QuickServiceItem(
     val accentTint = remember(action.id) {
         getQuickActionTint(action.id)
     }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.93f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
+        label = "quickActionPressScale"
+    )
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick),
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            ),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
@@ -1061,6 +1249,103 @@ fun QuickServiceItem(
                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun MyGpAiAgentFab(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val transition = rememberInfiniteTransition(label = "aiFabTransition")
+    val orbitPhase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 3600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "aiFabOrbit"
+    )
+    val pulse by transition.animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.05f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "aiFabPulse"
+    )
+
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = Color.Transparent,
+        shadowElevation = 10.dp,
+        border = BorderStroke(
+            1.4.dp,
+            Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.75f),
+                    WalletSkyAccent,
+                    WalletPurpleAccent
+                )
+            )
+        ),
+        modifier = modifier
+            .graphicsLayer {
+                translationY = sin(orbitPhase) * 4.dp.toPx()
+                scaleX = pulse
+                scaleY = pulse
+            }
+            .clip(RoundedCornerShape(28.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(WalletNavyDeep, WalletPurpleAccent, WalletBlueElectric)
+                    )
+                )
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier.size(26.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val radius = size.minDimension / 2f
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.35f),
+                            radius = radius,
+                            style = Stroke(width = 1.2.dp.toPx())
+                        )
+                        val dotX = center.x + cos(orbitPhase) * radius
+                        val dotY = center.y + sin(orbitPhase) * radius
+                        drawCircle(
+                            color = GpGreenAccent,
+                            radius = 2.8.dp.toPx(),
+                            center = Offset(dotX, dotY)
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Text(
+                    text = "Ask AI",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    color = Color.White
+                )
             }
         }
     }
@@ -1809,20 +2094,30 @@ fun MyGpBottomNavBar(
             tonalElevation = 0.dp
         ) {
             items.forEach { item ->
+                val isSelected = selectedTab == item.index
+                val iconScale by animateFloatAsState(
+                    targetValue = if (isSelected) 1.15f else 1f,
+                    animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
+                    label = "navIconScale"
+                )
                 NavigationBarItem(
-                    selected = selectedTab == item.index,
+                    selected = isSelected,
                     onClick = { onTabSelected(item.index) },
                     icon = {
                         Icon(
                             imageVector = item.icon,
-                            contentDescription = item.label
+                            contentDescription = item.label,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = iconScale
+                                scaleY = iconScale
+                            }
                         )
                     },
                     label = {
                         Text(
                             text = item.label,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = if (selectedTab == item.index) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             )
                         )
                     },

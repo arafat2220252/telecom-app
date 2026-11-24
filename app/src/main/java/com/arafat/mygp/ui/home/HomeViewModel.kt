@@ -424,6 +424,45 @@ class HomeViewModel : ViewModel() {
         _uiState.update { it.copy(user = user) }
     }
 
+    fun updateProfileSetup(
+        name: String,
+        email: String,
+        userType: String,
+        avatarColorIndex: Int,
+        autoPayEnabled: Boolean
+    ): Result<String> {
+        val cleanName = name.trim()
+        val cleanEmail = email.trim()
+        if (cleanName.length < 2) {
+            return Result.failure(IllegalArgumentException("Please enter your full name (at least 2 characters)"))
+        }
+        if (cleanEmail.isNotEmpty() && (!cleanEmail.contains("@") || !cleanEmail.contains("."))) {
+            return Result.failure(IllegalArgumentException("Please enter a valid email address"))
+        }
+
+        val completed = cleanName.isNotEmpty() && cleanEmail.isNotEmpty()
+        val bonusPoints = if (completed && !_uiState.value.user.profileCompleted) 100 else 0
+
+        _uiState.update { state ->
+            state.copy(
+                user = state.user.copy(
+                    name = cleanName,
+                    email = cleanEmail,
+                    userType = userType,
+                    avatarColorIndex = avatarColorIndex.coerceIn(0, 3),
+                    autoPayEnabled = autoPayEnabled,
+                    profileCompleted = completed,
+                    gpPoints = state.user.gpPoints + bonusPoints
+                )
+            )
+        }
+        return if (bonusPoints > 0) {
+            Result.success("Profile setup completed! +100 bonus GP Points added.")
+        } else {
+            Result.success("Profile settings updated successfully.")
+        }
+    }
+
     fun refreshBalance() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }

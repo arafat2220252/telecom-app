@@ -1,5 +1,10 @@
 package com.arafat.mygp.ui.navigation
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -8,6 +13,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import com.arafat.mygp.ui.agent.AiAgentScreen
+import com.arafat.mygp.ui.agent.AiQuickActionType
 import com.arafat.mygp.ui.emergency.EmergencyBalanceScreen
 import com.arafat.mygp.ui.flexiplan.FlexiplanScreen
 import com.arafat.mygp.ui.gift.GiftPackScreen
@@ -41,7 +48,15 @@ fun AppNavigation(
 
     NavDisplay(
         backStack = backStack,
-        modifier = modifier
+        modifier = modifier,
+        transitionSpec = {
+            (slideInHorizontally { it / 4 } + fadeIn()) togetherWith
+                (slideOutHorizontally { -it / 6 } + fadeOut())
+        },
+        popTransitionSpec = {
+            (slideInHorizontally { -it / 4 } + fadeIn()) togetherWith
+                (slideOutHorizontally { it / 4 } + fadeOut())
+        }
     ) { key ->
         when (key) {
             is NavRoute.Login -> NavEntry(key) {
@@ -74,6 +89,7 @@ fun AppNavigation(
                     onNavigateToVas = { backStack.add(NavRoute.VasServices) },
                     onNavigateToNotifications = { backStack.add(NavRoute.Notifications) },
                     onNavigateToProfile = { backStack.add(NavRoute.Profile) },
+                    onNavigateToAiAgent = { backStack.add(NavRoute.AiAgent) },
                     onLogout = {
                         loginViewModel.logout()
                         backStack.clear()
@@ -173,10 +189,28 @@ fun AppNavigation(
                     fnfNumbers = homeState.fnfNumbers,
                     onAddFnf = homeViewModel::addFnfNumber,
                     onRemoveFnf = homeViewModel::removeFnfNumber,
+                    onSaveProfileSetup = homeViewModel::updateProfileSetup,
                     onLogout = {
                         loginViewModel.logout()
                         backStack.clear()
                         backStack.add(NavRoute.Login)
+                    },
+                    onBack = ::popBack
+                )
+            }
+            is NavRoute.AiAgent -> NavEntry(key) {
+                AiAgentScreen(
+                    uiState = homeState,
+                    onNavigateAction = { actionType ->
+                        when (actionType) {
+                            AiQuickActionType.RECHARGE -> backStack.add(NavRoute.Recharge())
+                            AiQuickActionType.FLASH_DEAL -> backStack.add(NavRoute.PackDetail("p9"))
+                            AiQuickActionType.GIFT_PACK -> backStack.add(NavRoute.GiftPack(null))
+                            AiQuickActionType.FLEXIPLAN -> backStack.add(NavRoute.Flexiplan)
+                            AiQuickActionType.GP_POINTS -> backStack.add(NavRoute.GpPoints)
+                            AiQuickActionType.EMERGENCY -> backStack.add(NavRoute.EmergencyBalance)
+                            AiQuickActionType.PROFILE_SETUP -> backStack.add(NavRoute.Profile)
+                        }
                     },
                     onBack = ::popBack
                 )

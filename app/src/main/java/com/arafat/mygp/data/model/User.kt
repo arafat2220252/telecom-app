@@ -9,5 +9,10 @@ data class User(
     val userType: String = "Prepaid",
     val starStatus: String = "Platinum Star",
     val gpPoints: Int = 1250,
-    val isEmergencyBalanceAvailable: Boolean = true
+    val isEmergencyBalanceAvailable: Boolean = true,
+    val email: String = "",
+    val avatarColorIndex: Int = 0,
+    val autoPayEnabled: Boolean = false,
+    val nidVerified: Boolean = true,
+    val profileCompleted: Boolean = false
 )
