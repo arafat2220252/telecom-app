@@ -619,9 +619,10 @@ class _HeroCard extends StatefulWidget {
 
 class _HeroCardState extends State<_HeroCard> {
   bool _balanceVisible = true;
-  late List<_TopUpQuickOption> _quickOptions;
+  late final PageController _shortcutPageController;
+  int _shortcutPage = 0;
 
-  static const _defaultQuickOptions = [
+  static const _walletOptions = [
     _TopUpQuickOption(id: 'bkash', label: 'bKash', walletMethod: 'bKash'),
     _TopUpQuickOption(id: 'nagad', label: 'Nagad', walletMethod: 'Nagad'),
     _TopUpQuickOption(id: 'rocket', label: 'Rocket', walletMethod: 'Rocket'),
@@ -631,6 +632,9 @@ class _HeroCardState extends State<_HeroCard> {
       walletMethod: 'Visa / Mastercard',
     ),
     _TopUpQuickOption(id: 'gpay', label: 'GPAY', walletMethod: 'GPAY'),
+  ];
+
+  static const _shortcutOptions = [
     _TopUpQuickOption(
       id: 'auto_topup',
       label: 'Auto Pay',
@@ -661,26 +665,18 @@ class _HeroCardState extends State<_HeroCard> {
       icon: CupertinoIcons.wifi,
       tint: AppColors.walletPurpleAccent,
     ),
-    _TopUpQuickOption(
-      id: 'net_care',
-      label: '5G Care',
-      icon: CupertinoIcons.speedometer,
-      tint: AppColors.gpCyanLight,
-    ),
   ];
 
   @override
   void initState() {
     super.initState();
-    _quickOptions = List<_TopUpQuickOption>.from(_defaultQuickOptions);
+    _shortcutPageController = PageController();
   }
 
-  void _shuffleQuickOptions() {
-    setState(() {
-      final copy = List<_TopUpQuickOption>.from(_quickOptions);
-      copy.shuffle(math.Random());
-      _quickOptions = copy;
-    });
+  @override
+  void dispose() {
+    _shortcutPageController.dispose();
+    super.dispose();
   }
 
   void _handleQuickOptionTap(_TopUpQuickOption option) {
@@ -891,112 +887,66 @@ class _HeroCardState extends State<_HeroCard> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'TOP UP VIA',
+                      _shortcutPage == 0 ? 'TOP UP VIA' : 'QUICK SHORTCUTS',
                       style: theme.textTheme.labelSmall?.copyWith(
                         fontSize: 9.5,
                         letterSpacing: 0.8,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white.withValues(alpha: 0.76),
+                        color: Colors.white.withValues(alpha: 0.78),
                       ),
                     ),
                     GestureDetector(
-                      key: const Key('topup_shuffle_button'),
-                      onTap: _shuffleQuickOptions,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2.5,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(6),
-                          color: Colors.white.withValues(alpha: 0.14),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            width: 0.7,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              CupertinoIcons.shuffle,
-                              size: 11,
-                              color: Colors.white,
+                      key: const Key('topup_swipe_indicator'),
+                      onTap: () {
+                        final target = _shortcutPage == 0 ? 1 : 0;
+                        _shortcutPageController.animateToPage(
+                          target,
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutCubic,
+                        );
+                      },
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _shortcutPage == 0 ? 'Swipe' : 'Wallets',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white.withValues(alpha: 0.78),
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Shuffle',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
+                          ),
+                          const SizedBox(width: 6),
+                          for (var i = 0; i < 2; i++)
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              margin: EdgeInsets.only(left: i == 0 ? 0 : 4),
+                              width: _shortcutPage == i ? 14 : 6,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(3),
+                                color: _shortcutPage == i
+                                    ? Colors.white
+                                    : Colors.white.withValues(alpha: 0.35),
                               ),
                             ),
-                          ],
-                        ),
+                        ],
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: _quickOptions.map((item) {
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 10),
-                        child: InkWell(
-                          onTap: () => _handleQuickOptionTap(item),
-                          borderRadius: BorderRadius.circular(9),
-                          child: SizedBox(
-                            width: 52,
-                            child: Column(
-                              children: [
-                                if (item.walletMethod != null)
-                                  PaymentWalletLogo(
-                                    method: item.walletMethod!,
-                                    size: 32,
-                                  )
-                                else
-                                  Container(
-                                    width: 32,
-                                    height: 32,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.2),
-                                        width: 0.85,
-                                      ),
-                                      color: (item.tint ??
-                                              AppColors.walletSkyAccent)
-                                          .withValues(alpha: 0.28),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Icon(
-                                      item.icon ?? CupertinoIcons.sparkles,
-                                      size: 16,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  item.label,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white.withValues(alpha: 0.92),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
+                SizedBox(
+                  height: 54,
+                  child: PageView(
+                    key: const Key('topup_swipe_pager'),
+                    controller: _shortcutPageController,
+                    onPageChanged: (index) =>
+                        setState(() => _shortcutPage = index),
+                    children: [
+                      _buildShortcutPage(theme, _walletOptions),
+                      _buildShortcutPage(theme, _shortcutOptions),
+                    ],
                   ),
                 ),
               ],
@@ -1004,6 +954,66 @@ class _HeroCardState extends State<_HeroCard> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildShortcutPage(
+    ThemeData theme,
+    List<_TopUpQuickOption> items,
+  ) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: items.map((item) {
+        return InkWell(
+          onTap: () => _handleQuickOptionTap(item),
+          borderRadius: BorderRadius.circular(9),
+          child: SizedBox(
+            width: 54,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (item.walletMethod != null)
+                  PaymentWalletLogo(
+                    method: item.walletMethod!,
+                    size: 32,
+                  )
+                else
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.22),
+                        width: 0.85,
+                      ),
+                      color: (item.tint ?? AppColors.walletSkyAccent)
+                          .withValues(alpha: 0.28),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      item.icon ?? CupertinoIcons.sparkles,
+                      size: 16,
+                      color: Colors.white,
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                Text(
+                  item.label,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white.withValues(alpha: 0.92),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        );
+      }).toList(),
     );
   }
 }

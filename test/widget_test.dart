@@ -47,13 +47,20 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('WELCOME TO'), findsOneWidget);
-    expect(find.text('myGP'), findsOneWidget);
-    expect(find.text('myGP 5G'), findsNothing);
-    expect(find.text('Log In or Sign Up'), findsOneWidget);
-    expect(find.text('Continue with OTP'), findsOneWidget);
+    expect(find.text('MYGP'), findsOneWidget);
+    expect(find.text('Welcome'), findsNothing);
+    expect(find.text('WELCOME TO'), findsNothing);
+    expect(find.byKey(const Key('login_theme_toggle_button')), findsOneWidget);
+    expect(find.text('LOG IN / SIGN UP'), findsOneWidget);
     expect(find.text('Fingerprint'), findsOneWidget);
     expect(find.text('Face ID'), findsOneWidget);
+
+    // Toggle dark mode directly on login screen and verify starfall backdrop
+    expect(find.byKey(const Key('dark_mode_starfall_layer')), findsNothing);
+    await tester.tap(find.byKey(const Key('login_theme_toggle_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.byKey(const Key('dark_mode_starfall_layer')), findsOneWidget);
 
     await tester.enterText(
       find.widgetWithText(TextField, 'Mobile Number'),
@@ -61,12 +68,11 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
 
-    await tester.ensureVisible(find.text('Continue with OTP'));
-    await tester.tap(find.text('Continue with OTP'));
+    await tester.ensureVisible(find.text('LOG IN / SIGN UP'));
+    await tester.tap(find.text('LOG IN / SIGN UP'));
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('Verify OTP Code'), findsOneWidget);
-    expect(find.text('Verify & Continue'), findsOneWidget);
+    expect(find.text('VERIFY & LOG IN'), findsOneWidget);
 
     await tester.enterText(
       find.byKey(const Key('otp_hidden_input')),
@@ -74,8 +80,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
 
-    await tester.ensureVisible(find.text('Verify & Continue'));
-    await tester.tap(find.text('Verify & Continue'));
+    await tester.ensureVisible(find.text('VERIFY & LOG IN'));
+    await tester.tap(find.text('VERIFY & LOG IN'));
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Usage Dashboard'), findsOneWidget);
@@ -114,14 +120,23 @@ void main() {
     expect(find.text('LIVE 5G'), findsOneWidget);
     expect(find.byKey(const Key('header_live_avatar')), findsOneWidget);
     expect(find.text('TOP UP VIA'), findsOneWidget);
-    expect(find.byKey(const Key('topup_shuffle_button')), findsOneWidget);
+    expect(find.byKey(const Key('topup_swipe_pager')), findsOneWidget);
     expect(find.text('bKash'), findsOneWidget);
     expect(find.text('Nagad'), findsOneWidget);
     expect(find.text('Rocket'), findsOneWidget);
     expect(find.text('GPAY'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('topup_shuffle_button')));
-    await tester.pump(const Duration(milliseconds: 200));
+    // Swipe Top-Up shortcut pager to Quick Shortcuts page
+    await tester.ensureVisible(find.byKey(const Key('topup_swipe_pager')));
+    await tester.fling(
+      find.byKey(const Key('topup_swipe_pager')),
+      const Offset(-500, 0),
+      1200,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('QUICK SHORTCUTS'), findsOneWidget);
+    expect(find.text('Auto Pay'), findsOneWidget);
 
     // Open 3-bar Menu corner tab
     await tester.tap(find.text('Menu'));

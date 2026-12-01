@@ -420,6 +420,7 @@ class _MyGpAppState extends State<MyGpApp> {
                 onVerifyOtp: _loginController.verifyOtp,
                 onEditPhoneNumber: _loginController.editPhoneNumber,
                 onBiometricAuth: _loginController.authenticateWithBiometric,
+                onToggleThemeMode: () => _toggleThemeMode(context),
                 onLoginSuccess: _syncLoginUserToHome,
               );
             }
