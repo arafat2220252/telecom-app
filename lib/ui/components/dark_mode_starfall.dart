@@ -141,7 +141,7 @@ class _DarkModeStarfallLayerState extends State<DarkModeStarfallLayer>
       animation: animation,
       builder: (context, _) {
         return CustomPaint(
-          painter: _StarfallPainter(progress: animation.value),
+          painter: _MeteorShowerPainter(progress: animation.value),
           isComplex: true,
           willChange: true,
         );
@@ -174,8 +174,8 @@ class _DriftingStarSpec {
   final Color color;
 }
 
-class _FallingStreakSpec {
-  const _FallingStreakSpec({
+class _MeteorSpec {
+  const _MeteorSpec({
     required this.startXNorm,
     required this.startYNorm,
     required this.deltaXNorm,
@@ -183,8 +183,10 @@ class _FallingStreakSpec {
     required this.tailLength,
     required this.cycles,
     required this.phaseOffset,
+    required this.activeWindow,
     required this.headRadius,
-    required this.color,
+    required this.ionColor,
+    required this.hasSparks,
   });
 
   final double startXNorm;
@@ -194,82 +196,151 @@ class _FallingStreakSpec {
   final double tailLength;
   final int cycles;
   final double phaseOffset;
+  final double activeWindow;
   final double headRadius;
-  final Color color;
+  final Color ionColor;
+  final bool hasSparks;
 }
 
-class _StarfallPainter extends CustomPainter {
-  _StarfallPainter({required this.progress});
+class _MeteorShowerPainter extends CustomPainter {
+  _MeteorShowerPainter({required this.progress});
 
   final double progress;
 
   static final List<_DriftingStarSpec> _driftingStars = _buildDriftingStars();
-  static const List<_FallingStreakSpec> _fallingStreaks = [
-    _FallingStreakSpec(
-      startXNorm: 0.14,
-      startYNorm: -0.06,
-      deltaXNorm: 0.28,
-      deltaYNorm: 0.64,
-      tailLength: 56,
-      cycles: 4,
-      phaseOffset: 0.04,
-      headRadius: 1.9,
-      color: Color(0xFFF5F8FF),
-    ),
-    _FallingStreakSpec(
-      startXNorm: 0.78,
-      startYNorm: -0.04,
-      deltaXNorm: -0.22,
-      deltaYNorm: 0.58,
-      tailLength: 52,
-      cycles: 4,
-      phaseOffset: 0.24,
-      headRadius: 1.8,
-      color: Color(0xFFCDE6E2),
-    ),
-    _FallingStreakSpec(
-      startXNorm: 0.48,
-      startYNorm: 0.02,
-      deltaXNorm: 0.24,
-      deltaYNorm: 0.62,
-      tailLength: 48,
-      cycles: 5,
-      phaseOffset: 0.42,
-      headRadius: 1.6,
-      color: Color(0xFFE7EEFA),
-    ),
-    _FallingStreakSpec(
-      startXNorm: 0.88,
-      startYNorm: 0.14,
-      deltaXNorm: -0.26,
-      deltaYNorm: 0.56,
-      tailLength: 58,
-      cycles: 3,
-      phaseOffset: 0.57,
-      headRadius: 2.0,
-      color: Color(0xFFF8F2DF),
-    ),
-    _FallingStreakSpec(
-      startXNorm: 0.28,
-      startYNorm: 0.18,
-      deltaXNorm: 0.25,
-      deltaYNorm: 0.55,
-      tailLength: 44,
-      cycles: 5,
-      phaseOffset: 0.73,
-      headRadius: 1.6,
-      color: Color(0xFFD5EDE9),
-    ),
-    _FallingStreakSpec(
-      startXNorm: 0.64,
+
+  // Shared radiant angle (meteors shower from upper-right sky toward lower-left
+  // with subtle realistic angular variance, variable tail length, and sparks).
+  static const List<_MeteorSpec> _meteors = [
+    _MeteorSpec(
+      startXNorm: 0.92,
       startYNorm: -0.05,
-      deltaXNorm: -0.18,
-      deltaYNorm: 0.66,
-      tailLength: 50,
-      cycles: 4,
-      phaseOffset: 0.89,
-      headRadius: 1.7,
-      color: Color(0xFFFFFFFF),
+      deltaXNorm: -0.52,
+      deltaYNorm: 0.44,
+      tailLength: 135,
+      cycles: 7,
+      phaseOffset: 0.03,
+      activeWindow: 0.28,
+      headRadius: 2.1,
+      ionColor: Color(0xFFB5E6E1),
+      hasSparks: true,
+    ),
+    _MeteorSpec(
+      startXNorm: 0.62,
+      startYNorm: -0.06,
+      deltaXNorm: -0.44,
+      deltaYNorm: 0.37,
+      tailLength: 96,
+      cycles: 9,
+      phaseOffset: 0.14,
+      activeWindow: 0.24,
+      headRadius: 1.6,
+      ionColor: Color(0xFFD6E5FF),
+      hasSparks: false,
+    ),
+    _MeteorSpec(
+      startXNorm: 1.05,
+      startYNorm: 0.14,
+      deltaXNorm: -0.58,
+      deltaYNorm: 0.47,
+      tailLength: 152,
+      cycles: 6,
+      phaseOffset: 0.26,
+      activeWindow: 0.30,
+      headRadius: 2.3,
+      ionColor: Color(0xFFFFE4B5),
+      hasSparks: true,
+    ),
+    _MeteorSpec(
+      startXNorm: 0.46,
+      startYNorm: 0.04,
+      deltaXNorm: -0.38,
+      deltaYNorm: 0.33,
+      tailLength: 82,
+      cycles: 10,
+      phaseOffset: 0.37,
+      activeWindow: 0.22,
+      headRadius: 1.4,
+      ionColor: Color(0xFFCDE6F5),
+      hasSparks: false,
+    ),
+    _MeteorSpec(
+      startXNorm: 0.84,
+      startYNorm: 0.28,
+      deltaXNorm: -0.54,
+      deltaYNorm: 0.43,
+      tailLength: 128,
+      cycles: 8,
+      phaseOffset: 0.48,
+      activeWindow: 0.26,
+      headRadius: 1.9,
+      ionColor: Color(0xFF9ED8D1),
+      hasSparks: true,
+    ),
+    _MeteorSpec(
+      startXNorm: 1.02,
+      startYNorm: 0.42,
+      deltaXNorm: -0.48,
+      deltaYNorm: 0.39,
+      tailLength: 108,
+      cycles: 7,
+      phaseOffset: 0.59,
+      activeWindow: 0.25,
+      headRadius: 1.8,
+      ionColor: Color(0xFFE3ECFF),
+      hasSparks: false,
+    ),
+    _MeteorSpec(
+      startXNorm: 0.72,
+      startYNorm: -0.04,
+      deltaXNorm: -0.56,
+      deltaYNorm: 0.46,
+      tailLength: 146,
+      cycles: 6,
+      phaseOffset: 0.71,
+      activeWindow: 0.28,
+      headRadius: 2.2,
+      ionColor: Color(0xFFBEE9E4),
+      hasSparks: true,
+    ),
+    _MeteorSpec(
+      startXNorm: 0.38,
+      startYNorm: 0.26,
+      deltaXNorm: -0.42,
+      deltaYNorm: 0.35,
+      tailLength: 92,
+      cycles: 9,
+      phaseOffset: 0.82,
+      activeWindow: 0.23,
+      headRadius: 1.5,
+      ionColor: Color(0xFFF6E6C9),
+      hasSparks: false,
+    ),
+    _MeteorSpec(
+      startXNorm: 0.96,
+      startYNorm: 0.58,
+      deltaXNorm: -0.50,
+      deltaYNorm: 0.41,
+      tailLength: 118,
+      cycles: 8,
+      phaseOffset: 0.91,
+      activeWindow: 0.26,
+      headRadius: 1.85,
+      ionColor: Color(0xFFD5E6FA),
+      hasSparks: true,
+    ),
+    _MeteorSpec(
+      startXNorm: 0.54,
+      startYNorm: 0.44,
+      deltaXNorm: -0.46,
+      deltaYNorm: 0.38,
+      tailLength: 104,
+      cycles: 7,
+      phaseOffset: 0.65,
+      activeWindow: 0.24,
+      headRadius: 1.65,
+      ionColor: Color(0xFFB5E3DC),
+      hasSparks: false,
     ),
   ];
 
@@ -277,25 +348,25 @@ class _StarfallPainter extends CustomPainter {
     final rng = math.Random(2026);
     const palette = [
       Color(0xFFF5F7FA),
-      Color(0xFFD6E4F0),
-      Color(0xFFB5DDD6),
-      Color(0xFFF2E8CF),
+      Color(0xFFD4E4F4),
+      Color(0xFFAAD8D0),
+      Color(0xFFF3E6CA),
     ];
-    return List<_DriftingStarSpec>.generate(44, (index) {
-      final isForeground = index % 5 == 0;
+    return List<_DriftingStarSpec>.generate(56, (index) {
+      final isForeground = index % 6 == 0;
       return _DriftingStarSpec(
         xNorm: rng.nextDouble(),
         yNorm: rng.nextDouble(),
         radius: isForeground
-            ? 1.35 + rng.nextDouble() * 0.65
-            : 0.65 + rng.nextDouble() * 0.75,
+            ? 1.2 + rng.nextDouble() * 0.55
+            : 0.55 + rng.nextDouble() * 0.65,
         fallCycles: isForeground ? 2 : 1,
-        driftXCycles: rng.nextBool() ? 1 : 0,
+        driftXCycles: index % 3 == 0 ? 1 : 0,
         twinkleCycles: 6 + (index % 5) * 2,
         twinklePhase: rng.nextDouble() * math.pi * 2,
         baseAlpha: isForeground
             ? 0.42 + rng.nextDouble() * 0.28
-            : 0.20 + rng.nextDouble() * 0.24,
+            : 0.16 + rng.nextDouble() * 0.22,
         color: palette[index % palette.length],
       );
     });
@@ -305,93 +376,144 @@ class _StarfallPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
 
-    final paint = Paint()..style = PaintingStyle.fill;
+    // Subtle deep-night celestial haze at ultra-low opacity over OLED black
+    final nebulaCenter = Offset(size.width * 0.72, size.height * 0.22);
+    canvas.drawCircle(
+      nebulaCenter,
+      size.width * 0.68,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFF1A3A3A).withValues(alpha: 0.08),
+            Colors.transparent,
+          ],
+        ).createShader(
+          Rect.fromCircle(center: nebulaCenter, radius: size.width * 0.68),
+        ),
+    );
+
+    final starPaint = Paint()..style = PaintingStyle.fill;
     final haloPaint = Paint()..style = PaintingStyle.fill;
 
-    // 1. Slowly falling background field of subtle twinkling stars
+    // 1. Multi-depth twinkling night stars drifting slowly downward
     for (final star in _driftingStars) {
-      final xFrac = (star.xNorm + progress * star.driftXCycles * 0.14) % 1.0;
+      final xFrac = (star.xNorm - progress * star.driftXCycles * 0.10 + 1.0) % 1.0;
       final yFrac = (star.yNorm + progress * star.fallCycles) % 1.0;
       final cx = xFrac * size.width;
-      final cy = -12 + yFrac * (size.height + 24);
+      final cy = -10 + yFrac * (size.height + 20);
 
-      final twinkle = 0.62 +
-          0.38 *
+      final twinkle = 0.55 +
+          0.45 *
               math.sin(
                 star.twinklePhase +
                     progress * 2 * math.pi * star.twinkleCycles,
               );
-      final alpha = (star.baseAlpha * twinkle).clamp(0.08, 0.85);
+      final alpha = (star.baseAlpha * twinkle).clamp(0.06, 0.85);
 
-      if (star.radius >= 1.3) {
-        haloPaint.color = star.color.withValues(alpha: alpha * 0.24);
-        canvas.drawCircle(Offset(cx, cy), star.radius * 2.5, haloPaint);
+      if (star.radius >= 1.2) {
+        haloPaint.color = star.color.withValues(alpha: alpha * 0.20);
+        canvas.drawCircle(Offset(cx, cy), star.radius * 2.4, haloPaint);
       }
 
-      paint.color = star.color.withValues(alpha: alpha);
-      canvas.drawCircle(Offset(cx, cy), star.radius, paint);
+      starPaint.color = star.color.withValues(alpha: alpha);
+      canvas.drawCircle(Offset(cx, cy), star.radius, starPaint);
     }
 
-    // 2. Gentle slow shooting stars with soft fading trails
-    final tailPaint = Paint()
+    // 2. Realistic diagonal meteor shower streaks with plasma sheath & ember sparks
+    final ionTrailPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
+    final coreTrailPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final glintPaint = Paint()
+      ..strokeWidth = 0.85
+      ..strokeCap = StrokeCap.round;
 
-    for (final streak in _fallingStreaks) {
+    for (final meteor in _meteors) {
       final cycleProgress =
-          (progress * streak.cycles + streak.phaseOffset) % 1.0;
-      const activeWindow = 0.44;
-      if (cycleProgress > activeWindow) continue;
+          (progress * meteor.cycles + meteor.phaseOffset) % 1.0;
+      if (cycleProgress > meteor.activeWindow) continue;
 
-      final localT = cycleProgress / activeWindow;
-      final easedT = Curves.easeInOutSine.transform(localT);
-
-      // Smooth fade in and fade out over the streak trajectory
-      final fade = math.sin(localT * math.pi);
-      if (fade <= 0.02) continue;
+      final localT = cycleProgress / meteor.activeWindow;
+      // Meteors accelerate smoothly as they enter and burn out near the end
+      final travelT = Curves.easeOutCubic.transform(localT);
+      // Fast brighten on entry, longer fade-out tail
+      final intensity = math.pow(math.sin(localT * math.pi), 0.72).toDouble();
+      if (intensity <= 0.02) continue;
 
       final headX =
-          (streak.startXNorm + streak.deltaXNorm * easedT) * size.width;
+          (meteor.startXNorm + meteor.deltaXNorm * travelT) * size.width;
       final headY =
-          (streak.startYNorm + streak.deltaYNorm * easedT) * size.height;
+          (meteor.startYNorm + meteor.deltaYNorm * travelT) * size.height;
 
-      final vx = streak.deltaXNorm * size.width;
-      final vy = streak.deltaYNorm * size.height;
+      final vx = meteor.deltaXNorm * size.width;
+      final vy = meteor.deltaYNorm * size.height;
       final vLen = math.sqrt(vx * vx + vy * vy);
       if (vLen <= 0.001) continue;
 
       final ux = vx / vLen;
       final uy = vy / vLen;
-      final tailLen = streak.tailLength * (0.45 + 0.55 * fade);
+      final tailLen = meteor.tailLength * (0.35 + 0.65 * intensity);
       final tailStart = Offset(headX - ux * tailLen, headY - uy * tailLen);
       final head = Offset(headX, headY);
+      final shaderRect = Rect.fromPoints(tailStart, head);
 
-      tailPaint
-        ..strokeWidth = streak.headRadius * 1.15
+      // Outer atmospheric ionization sheath
+      ionTrailPaint
+        ..strokeWidth = meteor.headRadius * 2.7
         ..shader = LinearGradient(
           colors: [
-            streak.color.withValues(alpha: 0.0),
-            streak.color.withValues(alpha: 0.18 * fade),
-            streak.color.withValues(alpha: 0.68 * fade),
+            meteor.ionColor.withValues(alpha: 0.0),
+            meteor.ionColor.withValues(alpha: 0.10 * intensity),
+            meteor.ionColor.withValues(alpha: 0.34 * intensity),
+          ],
+          stops: const [0.0, 0.45, 1.0],
+        ).createShader(shaderRect);
+      canvas.drawLine(tailStart, head, ionTrailPaint);
+
+      // Sharp incandescent inner ablation trail
+      final innerTailStart = Offset(
+        headX - ux * (tailLen * 0.78),
+        headY - uy * (tailLen * 0.78),
+      );
+      coreTrailPaint
+        ..strokeWidth = meteor.headRadius * 1.05
+        ..shader = LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.0),
+            meteor.ionColor.withValues(alpha: 0.32 * intensity),
+            Colors.white.withValues(alpha: 0.92 * intensity),
           ],
           stops: const [0.0, 0.55, 1.0],
-        ).createShader(Rect.fromPoints(tailStart, head));
+        ).createShader(Rect.fromPoints(innerTailStart, head));
+      canvas.drawLine(innerTailStart, head, coreTrailPaint);
 
-      canvas.drawLine(tailStart, head, tailPaint);
+      // Ablation ember sparks shedding behind bright meteors
+      if (meteor.hasSparks && intensity > 0.35) {
+        for (var s = 1; s <= 3; s++) {
+          final sparkBack = 10.0 * s + (localT * 18.0 * s);
+          final lateral = (s.isEven ? 1.0 : -1.0) * (1.8 + s * 0.9);
+          final sx = headX - ux * sparkBack - uy * lateral;
+          final sy = headY - uy * sparkBack + ux * lateral;
+          final sparkAlpha = (0.55 - s * 0.14) * intensity;
+          if (sparkAlpha > 0.04) {
+            starPaint.color = meteor.ionColor.withValues(alpha: sparkAlpha);
+            canvas.drawCircle(Offset(sx, sy), 0.95 - s * 0.15, starPaint);
+          }
+        }
+      }
 
-      // Soft starlight glow & crisp core
-      haloPaint.color = streak.color.withValues(alpha: 0.22 * fade);
-      canvas.drawCircle(head, streak.headRadius * 3.1, haloPaint);
+      // Meteor head corona + blazing white core
+      haloPaint.color = meteor.ionColor.withValues(alpha: 0.26 * intensity);
+      canvas.drawCircle(head, meteor.headRadius * 3.4, haloPaint);
 
-      paint.color = streak.color.withValues(alpha: 0.88 * fade);
-      canvas.drawCircle(head, streak.headRadius, paint);
+      starPaint.color = Colors.white.withValues(alpha: 0.95 * intensity);
+      canvas.drawCircle(head, meteor.headRadius, starPaint);
 
-      // Subtle 4-point glint on the falling star head
-      final glintRadius = streak.headRadius * 2.6 * fade;
-      final glintPaint = Paint()
-        ..color = streak.color.withValues(alpha: 0.42 * fade)
-        ..strokeWidth = 0.9
-        ..strokeCap = StrokeCap.round;
+      // Crisp 4-point diffraction spike
+      final glintRadius = meteor.headRadius * 2.8 * intensity;
+      glintPaint.color = Colors.white.withValues(alpha: 0.45 * intensity);
       canvas.drawLine(
         Offset(head.dx - glintRadius, head.dy),
         Offset(head.dx + glintRadius, head.dy),
@@ -406,6 +528,6 @@ class _StarfallPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _StarfallPainter oldDelegate) =>
+  bool shouldRepaint(covariant _MeteorShowerPainter oldDelegate) =>
       oldDelegate.progress != progress;
 }

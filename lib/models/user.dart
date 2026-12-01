@@ -8,6 +8,9 @@ class User {
     this.isEmergencyBalanceAvailable = true,
     this.email = '',
     this.avatarColorIndex = 0,
+    this.avatarStyle = 'initials',
+    this.avatarSeed = 1,
+    this.avatarPhotoBase64 = '',
     this.autoPayEnabled = false,
     this.nidVerified = true,
     this.profileCompleted = false,
@@ -21,9 +24,19 @@ class User {
   final bool isEmergencyBalanceAvailable;
   final String email;
   final int avatarColorIndex;
+  final String avatarStyle;
+  final int avatarSeed;
+  final String avatarPhotoBase64;
   final bool autoPayEnabled;
   final bool nidVerified;
   final bool profileCompleted;
+
+  bool get hasCustomPhoto =>
+      avatarStyle == 'photo' && avatarPhotoBase64.isNotEmpty;
+
+  bool get hasAiAvatar => avatarStyle.startsWith('ai_');
+
+  bool get hasPortraitAvatar => avatarStyle.startsWith('portrait_');
 
   String get initials {
     final parts = name
@@ -52,6 +65,9 @@ class User {
     bool? isEmergencyBalanceAvailable,
     String? email,
     int? avatarColorIndex,
+    String? avatarStyle,
+    int? avatarSeed,
+    String? avatarPhotoBase64,
     bool? autoPayEnabled,
     bool? nidVerified,
     bool? profileCompleted,
@@ -66,6 +82,9 @@ class User {
           isEmergencyBalanceAvailable ?? this.isEmergencyBalanceAvailable,
       email: email ?? this.email,
       avatarColorIndex: avatarColorIndex ?? this.avatarColorIndex,
+      avatarStyle: avatarStyle ?? this.avatarStyle,
+      avatarSeed: avatarSeed ?? this.avatarSeed,
+      avatarPhotoBase64: avatarPhotoBase64 ?? this.avatarPhotoBase64,
       autoPayEnabled: autoPayEnabled ?? this.autoPayEnabled,
       nidVerified: nidVerified ?? this.nidVerified,
       profileCompleted: profileCompleted ?? this.profileCompleted,

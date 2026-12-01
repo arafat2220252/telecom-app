@@ -199,11 +199,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: _HeroCard(
                     balanceInfo: state.balanceInfo,
                     phoneNumber: state.user.phoneNumber,
+                    userType: state.user.userType,
                     onRechargeClick: widget.onRechargeClick,
                     onRechargeWithMethod: widget.onRechargeWithMethod,
                     onRefreshClick: widget.onRefreshBalance,
                     onGiftClick: () => widget.onGiftPackClick(null),
                     onShareClick: widget.onNavigateToBalanceTransfer,
+                    onEmergencyClick: widget.onNavigateToEmergency,
+                    onBillsClick: widget.onNavigateToBillPay,
+                    onDataBoostClick: () =>
+                        widget.onSelectOfferCategory(PackCategory.internet),
+                    onNetworkCareClick: widget.onNavigateToNetworkCare,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -356,60 +362,13 @@ class _HomeHeader extends StatelessWidget {
             child: Row(
               children: [
                 GestureDetector(
+                  key: const Key('header_live_avatar'),
+                  behavior: HitTestBehavior.opaque,
                   onTap: onProfileClick,
-                  child: SizedBox(
-                    width: 46,
-                    height: 46,
-                    child: Stack(
-                      children: [
-                        Container(
-                          decoration: ShapeDecoration(
-                            shape: ContinuousRectangleBorder(
-                              borderRadius: BorderRadius.circular(26),
-                              side: BorderSide(
-                                color: scheme.surface,
-                                width: 1.5,
-                              ),
-                            ),
-                            gradient: const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                AppColors.walletBlueElectric,
-                                AppColors.walletSkyAccent,
-                              ],
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            user.initials,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          right: 0,
-                          bottom: 0,
-                          child: Container(
-                            width: 12,
-                            height: 12,
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: theme.scaffoldBackgroundColor,
-                            ),
-                            child: const DecoratedBox(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: AppColors.gpGreenAccent,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  child: UserAvatarWidget(
+                    user: user,
+                    size: 42,
+                    showLiveActivity: true,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -426,35 +385,74 @@ class _HomeHeader extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 3),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: ShapeDecoration(
-                          shape: ContinuousRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(6),
+                              color: AppColors.walletGoldAccent
+                                  .withValues(alpha: 0.14),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  CupertinoIcons.star_fill,
+                                  color: AppColors.walletGoldAccent,
+                                  size: 11,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  user.starStatus,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          color: AppColors.walletGoldAccent
-                              .withValues(alpha: 0.14),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              CupertinoIcons.star_fill,
-                              color: AppColors.walletGoldAccent,
-                              size: 12,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              user.starStatus,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(6),
+                              color: AppColors.gpGreenAccent
+                                  .withValues(alpha: 0.15),
                             ),
-                          ],
-                        ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 5,
+                                  height: 5,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(2),
+                                    color: AppColors.gpGreenAccent,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'LIVE 5G',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.gpGreenAccent,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -468,17 +466,15 @@ class _HomeHeader extends StatelessWidget {
                 message: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
                 child: InkWell(
                   key: const Key('theme_toggle_button'),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(10),
                   onTap: onToggleThemeMode,
                   child: Container(
-                    width: 38,
-                    height: 38,
-                    decoration: ShapeDecoration(
-                      shape: ContinuousRectangleBorder(
-                        borderRadius: BorderRadius.circular(22),
-                        side: BorderSide(
-                          color: scheme.outlineVariant.withValues(alpha: 0.7),
-                        ),
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: scheme.outlineVariant.withValues(alpha: 0.78),
                       ),
                       color: scheme.surface,
                     ),
@@ -491,16 +487,18 @@ class _HomeHeader extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 7),
+              const SizedBox(width: 6),
               InkWell(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(10),
                 onTap: onAiClick,
                 child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: ShapeDecoration(
-                    shape: ContinuousRectangleBorder(
-                      borderRadius: BorderRadius.circular(22),
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color:
+                          AppColors.walletPurpleAccent.withValues(alpha: 0.35),
                     ),
                     color: AppColors.walletPurpleAccent.withValues(alpha: 0.14),
                   ),
@@ -512,19 +510,17 @@ class _HomeHeader extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 7),
+              const SizedBox(width: 6),
               InkWell(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(10),
                 onTap: onNotificationClick,
                 child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: ShapeDecoration(
-                    shape: ContinuousRectangleBorder(
-                      borderRadius: BorderRadius.circular(22),
-                        side: BorderSide(
-                          color: scheme.outlineVariant.withValues(alpha: 0.7),
-                        ),
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: scheme.outlineVariant.withValues(alpha: 0.78),
                     ),
                     color: scheme.surface,
                   ),
@@ -535,7 +531,7 @@ class _HomeHeader extends StatelessWidget {
                       Icon(
                         CupertinoIcons.bell,
                         color: scheme.onSurfaceVariant,
-                        size: 18,
+                        size: 17,
                       ),
                       if (unreadNotificationCount > 0)
                         Positioned(
@@ -548,7 +544,7 @@ class _HomeHeader extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.gpOrangeAccent,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(5),
                             ),
                             child: Text(
                               unreadNotificationCount.toString(),
@@ -572,24 +568,50 @@ class _HomeHeader extends StatelessWidget {
   }
 }
 
+class _TopUpQuickOption {
+  const _TopUpQuickOption({
+    required this.id,
+    required this.label,
+    this.walletMethod,
+    this.icon,
+    this.tint,
+  });
+
+  final String id;
+  final String label;
+  final String? walletMethod;
+  final IconData? icon;
+  final Color? tint;
+}
+
 class _HeroCard extends StatefulWidget {
   const _HeroCard({
     required this.balanceInfo,
     required this.phoneNumber,
+    required this.userType,
     required this.onRechargeClick,
     required this.onRechargeWithMethod,
     required this.onRefreshClick,
     required this.onGiftClick,
     required this.onShareClick,
+    required this.onEmergencyClick,
+    required this.onBillsClick,
+    required this.onDataBoostClick,
+    required this.onNetworkCareClick,
   });
 
   final BalanceInfo balanceInfo;
   final String phoneNumber;
+  final String userType;
   final VoidCallback onRechargeClick;
   final ValueChanged<String> onRechargeWithMethod;
   final VoidCallback onRefreshClick;
   final VoidCallback onGiftClick;
   final VoidCallback onShareClick;
+  final VoidCallback onEmergencyClick;
+  final VoidCallback onBillsClick;
+  final VoidCallback onDataBoostClick;
+  final VoidCallback onNetworkCareClick;
 
   @override
   State<_HeroCard> createState() => _HeroCardState();
@@ -597,14 +619,90 @@ class _HeroCard extends StatefulWidget {
 
 class _HeroCardState extends State<_HeroCard> {
   bool _balanceVisible = true;
+  late List<_TopUpQuickOption> _quickOptions;
 
-  static const _topUpWallets = [
-    (label: 'bKash', method: 'bKash'),
-    (label: 'Nagad', method: 'Nagad'),
-    (label: 'Rocket', method: 'Rocket'),
-    (label: 'Card', method: 'Visa / Mastercard'),
-    (label: 'GPAY', method: 'GPAY'),
+  static const _defaultQuickOptions = [
+    _TopUpQuickOption(id: 'bkash', label: 'bKash', walletMethod: 'bKash'),
+    _TopUpQuickOption(id: 'nagad', label: 'Nagad', walletMethod: 'Nagad'),
+    _TopUpQuickOption(id: 'rocket', label: 'Rocket', walletMethod: 'Rocket'),
+    _TopUpQuickOption(
+      id: 'card',
+      label: 'Card',
+      walletMethod: 'Visa / Mastercard',
+    ),
+    _TopUpQuickOption(id: 'gpay', label: 'GPAY', walletMethod: 'GPAY'),
+    _TopUpQuickOption(
+      id: 'auto_topup',
+      label: 'Auto Pay',
+      icon: CupertinoIcons.bolt_fill,
+      tint: AppColors.gpGreenAccent,
+    ),
+    _TopUpQuickOption(
+      id: 'emergency',
+      label: 'Loan Tk20',
+      icon: CupertinoIcons.shield_lefthalf_fill,
+      tint: AppColors.gpOrangeAccent,
+    ),
+    _TopUpQuickOption(
+      id: 'share_bal',
+      label: 'Share',
+      icon: CupertinoIcons.arrow_right_arrow_left,
+      tint: AppColors.walletSkyAccent,
+    ),
+    _TopUpQuickOption(
+      id: 'pay_bills',
+      label: 'Pay Bills',
+      icon: CupertinoIcons.doc_text_fill,
+      tint: AppColors.walletGoldAccent,
+    ),
+    _TopUpQuickOption(
+      id: 'data_boost',
+      label: 'Data Pack',
+      icon: CupertinoIcons.wifi,
+      tint: AppColors.walletPurpleAccent,
+    ),
+    _TopUpQuickOption(
+      id: 'net_care',
+      label: '5G Care',
+      icon: CupertinoIcons.speedometer,
+      tint: AppColors.gpCyanLight,
+    ),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _quickOptions = List<_TopUpQuickOption>.from(_defaultQuickOptions);
+  }
+
+  void _shuffleQuickOptions() {
+    setState(() {
+      final copy = List<_TopUpQuickOption>.from(_quickOptions);
+      copy.shuffle(math.Random());
+      _quickOptions = copy;
+    });
+  }
+
+  void _handleQuickOptionTap(_TopUpQuickOption option) {
+    if (option.walletMethod != null) {
+      widget.onRechargeWithMethod(option.walletMethod!);
+      return;
+    }
+    switch (option.id) {
+      case 'auto_topup':
+        widget.onRechargeClick();
+      case 'emergency':
+        widget.onEmergencyClick();
+      case 'share_bal':
+        widget.onShareClick();
+      case 'pay_bills':
+        widget.onBillsClick();
+      case 'data_boost':
+        widget.onDataBoostClick();
+      case 'net_care':
+        widget.onNetworkCareClick();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -625,23 +723,35 @@ class _HeroCardState extends State<_HeroCard> {
             children: [
               Row(
                 children: [
-                  CustomPaint(
-                    size: const Size(28, 20),
-                    painter: _EmvChipPainter(),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'myGP',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
-                      color: Colors.white.withValues(alpha: 0.88),
+                  const _AnimatedModernSimLogo(),
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.22),
+                        width: 0.9,
+                      ),
+                      color: Colors.white.withValues(alpha: 0.12),
+                    ),
+                    child: Text(
+                      widget.phoneNumber,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                        color: Colors.white,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                   const SizedBox(width: 4),
                   InkWell(
                     onTap: widget.onRefreshClick,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(8),
                     child: Padding(
                       padding: const EdgeInsets.all(4),
                       child: Icon(
@@ -655,23 +765,21 @@ class _HeroCardState extends State<_HeroCard> {
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
+                  horizontal: 9,
                   vertical: 4,
                 ),
-                decoration: ShapeDecoration(
-                  shape: ContinuousRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.22),
-                      width: 0.8,
-                    ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.22),
+                    width: 0.9,
                   ),
-                  color: Colors.white.withValues(alpha: 0.14),
+                  color: Colors.white.withValues(alpha: 0.12),
                 ),
                 child: Text(
-                  'PREPAID  |  ${widget.phoneNumber}',
+                  '${widget.userType.toUpperCase()}  |  5G',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     color: Colors.white,
                   ),
                 ),
@@ -700,7 +808,7 @@ class _HeroCardState extends State<_HeroCard> {
               InkWell(
                 onTap: () =>
                     setState(() => _balanceVisible = !_balanceVisible),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(8),
                 child: Padding(
                   padding: const EdgeInsets.all(4),
                   child: Icon(
@@ -767,48 +875,129 @@ class _HeroCardState extends State<_HeroCard> {
           ),
           const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            decoration: ShapeDecoration(
-              shape: ContinuousRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.14),
+                width: 0.85,
               ),
-              color: Colors.white.withValues(alpha: 0.10),
+              color: Colors.white.withValues(alpha: 0.09),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'TOP UP VIA',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 9.5,
-                    letterSpacing: 0.8,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white.withValues(alpha: 0.72),
-                  ),
-                ),
-                const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: _topUpWallets.map((item) {
-                    return InkWell(
-                      onTap: () => widget.onRechargeWithMethod(item.method),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Column(
-                        children: [
-                          PaymentWalletLogo(method: item.method, size: 32),
-                          const SizedBox(height: 4),
-                          Text(
-                            item.label,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white.withValues(alpha: 0.90),
+                  children: [
+                    Text(
+                      'TOP UP VIA',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 9.5,
+                        letterSpacing: 0.8,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white.withValues(alpha: 0.76),
+                      ),
+                    ),
+                    GestureDetector(
+                      key: const Key('topup_shuffle_button'),
+                      onTap: _shuffleQuickOptions,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2.5,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(6),
+                          color: Colors.white.withValues(alpha: 0.14),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            width: 0.7,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              CupertinoIcons.shuffle,
+                              size: 11,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Shuffle',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: _quickOptions.map((item) {
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 10),
+                        child: InkWell(
+                          onTap: () => _handleQuickOptionTap(item),
+                          borderRadius: BorderRadius.circular(9),
+                          child: SizedBox(
+                            width: 52,
+                            child: Column(
+                              children: [
+                                if (item.walletMethod != null)
+                                  PaymentWalletLogo(
+                                    method: item.walletMethod!,
+                                    size: 32,
+                                  )
+                                else
+                                  Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.2),
+                                        width: 0.85,
+                                      ),
+                                      color: (item.tint ??
+                                              AppColors.walletSkyAccent)
+                                          .withValues(alpha: 0.28),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Icon(
+                                      item.icon ?? CupertinoIcons.sparkles,
+                                      size: 16,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  item.label,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white.withValues(alpha: 0.92),
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
-                    );
-                  }).toList(),
+                        ),
+                      );
+                    }).toList(),
+                  ),
                 ),
               ],
             ),
@@ -819,39 +1008,118 @@ class _HeroCardState extends State<_HeroCard> {
   }
 }
 
-class _EmvChipPainter extends CustomPainter {
+class _AnimatedModernSimLogo extends StatefulWidget {
+  const _AnimatedModernSimLogo();
+
+  @override
+  State<_AnimatedModernSimLogo> createState() => _AnimatedModernSimLogoState();
+}
+
+class _AnimatedModernSimLogoState extends State<_AnimatedModernSimLogo>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        return CustomPaint(
+          size: const Size(34, 22),
+          painter: _ModernSimLogoPainter(phase: _controller.value),
+        );
+      },
+    );
+  }
+}
+
+class _ModernSimLogoPainter extends CustomPainter {
+  const _ModernSimLogoPainter({required this.phase});
+
+  final double phase;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(5));
-    canvas.drawRRect(
-      rrect,
+    final w = size.width;
+    final h = size.height;
+
+    // Chamfered modern 5G SIM silhouette
+    final simPath = Path()
+      ..moveTo(3, 0)
+      ..lineTo(w - 7, 0)
+      ..lineTo(w, 6)
+      ..lineTo(w, h - 3)
+      ..lineTo(w - 3, h)
+      ..lineTo(3, h)
+      ..lineTo(0, h - 3)
+      ..lineTo(0, 3)
+      ..close();
+
+    canvas.drawPath(
+      simPath,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
           colors: [
-            Color(0xFFE7CA86),
-            AppColors.walletGoldAccent,
-            Color(0xFFA77A38),
+            Colors.white.withValues(alpha: 0.24),
+            AppColors.walletSkyAccent.withValues(alpha: 0.36),
           ],
-        ).createShader(rect),
+        ).createShader(Offset.zero & size),
     );
-    final linePaint = Paint()
-      ..color = const Color(0xFF5D4217).withValues(alpha: 0.42)
-      ..strokeWidth = 1.0;
-    canvas.drawLine(
-      Offset(0, size.height * 0.5),
-      Offset(size.width, size.height * 0.5),
-      linePaint,
+    canvas.drawPath(
+      simPath,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.55)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0,
     );
+
+    // Animated signal scan wave across SIM
+    final pulse = math.sin(phase * 2 * math.pi);
+    final sweepX = w * (0.2 + 0.6 * ((phase * 1.5) % 1.0));
     canvas.drawLine(
-      Offset(size.width * 0.5, 0),
-      Offset(size.width * 0.5, size.height),
-      linePaint,
+      Offset(sweepX, 3),
+      Offset(sweepX, h - 3),
+      Paint()
+        ..color = AppColors.gpPrimaryDark.withValues(
+          alpha: 0.35 + 0.35 * pulse.abs(),
+        )
+        ..strokeWidth = 1.6,
+    );
+
+    // Crisp micro-circuit bars & active 5G node
+    final barPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.80)
+      ..strokeWidth = 1.1;
+    canvas.drawLine(Offset(5, h * 0.34), Offset(13, h * 0.34), barPaint);
+    canvas.drawLine(Offset(5, h * 0.66), Offset(16, h * 0.66), barPaint);
+
+    canvas.drawCircle(
+      Offset(w * 0.72, h * 0.54),
+      2.3 + 0.6 * pulse.abs(),
+      Paint()..color = const Color(0xFF7BE3D0),
     );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ModernSimLogoPainter oldDelegate) =>
+      oldDelegate.phase != phase;
 }
 
 class _ProfileSetupBanner extends StatelessWidget {
@@ -1460,11 +1728,13 @@ class _QuickServiceTileState extends State<_QuickServiceTile> {
         curve: Curves.easeOutCubic,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          decoration: ShapeDecoration(
-            shape: ContinuousRectangleBorder(
-              borderRadius: BorderRadius.circular(32),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.55),
+              width: 0.85,
             ),
-            color: scheme.surface.withValues(alpha: 0.92),
+            color: scheme.surface.withValues(alpha: 0.94),
           ),
           child: Stack(
             children: [
@@ -1472,7 +1742,7 @@ class _QuickServiceTileState extends State<_QuickServiceTile> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    WalletIconBadge(icon: icon, tint: tint, size: 42),
+                    WalletIconBadge(icon: icon, tint: tint, size: 38),
                     const SizedBox(height: 6),
                     Text(
                       widget.action.title,
@@ -1489,18 +1759,16 @@ class _QuickServiceTileState extends State<_QuickServiceTile> {
               ),
               if (widget.action.badgeText != null)
                 Positioned(
-                  right: 2,
-                  top: 0,
+                  right: 3,
+                  top: 1,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 5,
                       vertical: 1.5,
                     ),
-                    decoration: ShapeDecoration(
-                      shape: ContinuousRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      color: tint.withValues(alpha: 0.9),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(5),
+                      color: tint.withValues(alpha: 0.92),
                     ),
                     child: Text(
                       widget.action.badgeText!,
@@ -2642,11 +2910,11 @@ class _MyGpBottomNavBar extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
         border: Border(
           top: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.55),
-            width: 0.8,
+            color: scheme.outlineVariant.withValues(alpha: 0.6),
+            width: 0.9,
           ),
         ),
         boxShadow: isDark
@@ -2660,23 +2928,27 @@ class _MyGpBottomNavBar extends StatelessWidget {
               ],
       ),
       child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
         child: NavigationBar(
           selectedIndex: activeIndex,
           onDestinationSelected: onTabSelected,
           backgroundColor: Colors.transparent,
           elevation: 0,
           indicatorColor: scheme.primaryContainer,
+          indicatorShape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
           destinations: List.generate(items.length, (i) {
             final item = items[i];
             final selected = activeIndex == i;
             return NavigationDestination(
               icon: AnimatedScale(
-                scale: selected ? 1.15 : 1.0,
+                scale: selected ? 1.12 : 1.0,
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutBack,
                 child: Icon(
                   item.icon,
+                  size: 21,
                   color: selected ? scheme.primary : scheme.onSurfaceVariant,
                 ),
               ),

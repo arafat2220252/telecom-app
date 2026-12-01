@@ -620,6 +620,9 @@ class HomeController extends ChangeNotifier {
     required String userType,
     required int avatarColorIndex,
     required bool autoPayEnabled,
+    String? avatarStyle,
+    int? avatarSeed,
+    String? avatarPhotoBase64,
   }) {
     final cleanName = name.trim();
     final cleanEmail = email.trim();
@@ -643,6 +646,9 @@ class HomeController extends ChangeNotifier {
         email: cleanEmail,
         userType: userType,
         avatarColorIndex: avatarColorIndex.clamp(0, 3),
+        avatarStyle: avatarStyle ?? _state.user.avatarStyle,
+        avatarSeed: avatarSeed ?? _state.user.avatarSeed,
+        avatarPhotoBase64: avatarPhotoBase64 ?? _state.user.avatarPhotoBase64,
         autoPayEnabled: autoPayEnabled,
         profileCompleted: completed,
         gpPoints: _state.user.gpPoints + bonusPoints,

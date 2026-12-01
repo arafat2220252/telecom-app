@@ -325,6 +325,8 @@ class _MyGpAppState extends State<MyGpApp> {
       (_) => ProfileScreen(
         user: _homeController.state.user,
         fnfNumbers: _homeController.state.fnfNumbers,
+        esimActive: _homeController.state.esimActive,
+        roamingEnabled: _homeController.state.roamingEnabled,
         onAddFnf: _homeController.addFnfNumber,
         onRemoveFnf: _homeController.removeFnfNumber,
         onSaveProfileSetup: _homeController.updateProfileSetup,

@@ -47,7 +47,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 400));
 
+    expect(find.text('WELCOME TO'), findsOneWidget);
     expect(find.text('myGP'), findsOneWidget);
+    expect(find.text('myGP 5G'), findsNothing);
     expect(find.text('Log In or Sign Up'), findsOneWidget);
     expect(find.text('Continue with OTP'), findsOneWidget);
     expect(find.text('Fingerprint'), findsOneWidget);
@@ -108,12 +110,18 @@ void main() {
     await tester.tap(find.text('Fingerprint'));
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('myGP'), findsOneWidget);
+    expect(find.text('01712345678'), findsOneWidget);
+    expect(find.text('LIVE 5G'), findsOneWidget);
+    expect(find.byKey(const Key('header_live_avatar')), findsOneWidget);
     expect(find.text('TOP UP VIA'), findsOneWidget);
+    expect(find.byKey(const Key('topup_shuffle_button')), findsOneWidget);
     expect(find.text('bKash'), findsOneWidget);
     expect(find.text('Nagad'), findsOneWidget);
     expect(find.text('Rocket'), findsOneWidget);
     expect(find.text('GPAY'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('topup_shuffle_button')));
+    await tester.pump(const Duration(milliseconds: 200));
 
     // Open 3-bar Menu corner tab
     await tester.tap(find.text('Menu'));
@@ -299,7 +307,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('myGP'), findsOneWidget);
+    expect(find.text('01700000000'), findsOneWidget);
     expect(find.text('Usage Dashboard'), findsOneWidget);
     expect(find.text('CYCLE ALLOWANCES'), findsOneWidget);
     expect(find.text('Ask AI'), findsOneWidget);
@@ -307,6 +315,51 @@ void main() {
     await tester.drag(find.byType(ListView).first, const Offset(0, -450));
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Quick Services'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('Profile Avatar Studio supports Profile Photo and AI Avatar setup',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MyGpApp(
+        loginStepDelay: Duration.zero,
+        homeAsyncDelay: Duration.zero,
+        biometricService: _TestBiometricAuthService(
+          outcome: const BiometricAuthOutcome(
+            status: BiometricAuthStatus.authenticated,
+            message: 'Fingerprint authentication successful',
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.ensureVisible(find.text('Fingerprint'));
+    await tester.tap(find.text('Fingerprint'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.ensureVisible(find.byKey(const Key('header_live_avatar')));
+    await tester.tap(find.byKey(const Key('header_live_avatar')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('Profile & Avatar Studio'), findsOneWidget);
+    expect(find.text('Profile Photo'), findsOneWidget);
+    expect(find.text('AI Avatar'), findsOneWidget);
+
+    await tester.tap(find.text('AI Avatar'));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const Key('generate_ai_avatar_button')));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.textContaining('Generated AI avatar variant'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -450));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('SIM, Security & Useful Details'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
