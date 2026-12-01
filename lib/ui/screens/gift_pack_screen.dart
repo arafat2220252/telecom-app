@@ -135,7 +135,7 @@ class _GiftPackScreenState extends State<GiftPackScreen> {
                             ),
                           ),
                           Text(
-                            'Wallet Balance: Tk ${widget.mainBalanceBdt.toStringAsFixed(2)}',
+                            'Balance: Tk ${widget.mainBalanceBdt.toStringAsFixed(2)}',
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
@@ -422,13 +422,14 @@ class _GiftCategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return ChoiceChip(
       label: Text(
         label,
-        style: TextStyle(color: selected ? Colors.white : null),
+        style: TextStyle(color: selected ? scheme.onPrimary : null),
       ),
       selected: selected,
-      selectedColor: AppColors.walletNavyDeep,
+      selectedColor: scheme.primary,
       onSelected: (_) => onSelected(),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     );

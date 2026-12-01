@@ -1,68 +1,36 @@
 import 'dart:async';
-import 'dart:math' as math;
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/login_controller.dart';
 import '../../services/biometric_auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../components/wallet_components.dart';
 
-class _Vec3 {
-  const _Vec3(this.x, this.y, this.z);
-  final double x;
-  final double y;
-  final double z;
-}
-
-_Vec3 _rotateVec3(_Vec3 v, double ax, double ay, double az) {
-  final cosX = math.cos(ax);
-  final sinX = math.sin(ax);
-  final y1 = v.y * cosX - v.z * sinX;
-  final z1 = v.y * sinX + v.z * cosX;
-
-  final cosY = math.cos(ay);
-  final sinY = math.sin(ay);
-  final x2 = v.x * cosY + z1 * sinY;
-  final z2 = -v.x * sinY + z1 * cosY;
-
-  final cosZ = math.cos(az);
-  final sinZ = math.sin(az);
-  final x3 = x2 * cosZ - y1 * sinZ;
-  final y3 = x2 * sinZ + y1 * cosZ;
-
-  return _Vec3(x3, y3, z2);
-}
-
-Offset _projectVec3(
-  _Vec3 v,
-  Offset center,
-  double scale, {
-  double fov = 3.6,
-}) {
-  final depth = math.max(0.6, fov + v.z);
-  final factor = (fov / depth) * scale;
-  return Offset(center.dx + v.x * factor, center.dy + v.y * factor);
-}
-
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
     required this.state,
+    required this.onSelectAuthMode,
+    required this.onFullNameChanged,
+    required this.onEmailChanged,
+    required this.onUserTypeChanged,
     required this.onPhoneNumberChanged,
     required this.onOtpCodeChanged,
     required this.onSendOtp,
     required this.onVerifyOtp,
-    required this.onQuickLogin,
     required this.onLoginSuccess,
     this.onBiometricAuth,
   });
 
   final LoginState state;
+  final ValueChanged<AuthEntryMode> onSelectAuthMode;
+  final ValueChanged<String> onFullNameChanged;
+  final ValueChanged<String> onEmailChanged;
+  final ValueChanged<String> onUserTypeChanged;
   final ValueChanged<String> onPhoneNumberChanged;
   final ValueChanged<String> onOtpCodeChanged;
   final VoidCallback onSendOtp;
   final VoidCallback onVerifyOtp;
-  final ValueChanged<String> onQuickLogin;
   final VoidCallback onLoginSuccess;
   final Future<BiometricAuthOutcome> Function(String method)? onBiometricAuth;
 
@@ -70,34 +38,19 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen>
-    with TickerProviderStateMixin {
+class _LoginScreenState extends State<LoginScreen> {
   String _currentLanguage = 'EN';
   bool _notifiedLogin = false;
 
-  late final AnimationController _masterController;
-  late final AnimationController _entryController;
-  late final AnimationController _flipController;
+  late final TextEditingController _nameController;
+  late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
 
   @override
   void initState() {
     super.initState();
-    _masterController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 12000),
-    )..repeat();
-
-    _entryController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    )..forward();
-
-    _flipController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 620),
-    );
-
+    _nameController = TextEditingController(text: widget.state.fullName);
+    _emailController = TextEditingController(text: widget.state.email);
     _phoneController = TextEditingController(text: widget.state.phoneNumber);
 
     if (widget.state.isLoggedIn) {
@@ -112,6 +65,24 @@ class _LoginScreenState extends State<LoginScreen>
   void didUpdateWidget(covariant LoginScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
 
+    if (_nameController.text != widget.state.fullName) {
+      _nameController.value = TextEditingValue(
+        text: widget.state.fullName,
+        selection: TextSelection.collapsed(
+          offset: widget.state.fullName.length,
+        ),
+      );
+    }
+
+    if (_emailController.text != widget.state.email) {
+      _emailController.value = TextEditingValue(
+        text: widget.state.email,
+        selection: TextSelection.collapsed(
+          offset: widget.state.email.length,
+        ),
+      );
+    }
+
     if (_phoneController.text != widget.state.phoneNumber) {
       _phoneController.value = TextEditingValue(
         text: widget.state.phoneNumber,
@@ -119,12 +90,6 @@ class _LoginScreenState extends State<LoginScreen>
           offset: widget.state.phoneNumber.length,
         ),
       );
-    }
-
-    if (!oldWidget.state.isOtpSent && widget.state.isOtpSent) {
-      _flipController.forward(from: 0);
-    } else if (oldWidget.state.isOtpSent && !widget.state.isOtpSent) {
-      _flipController.reverse();
     }
 
     if (widget.state.isLoggedIn && !_notifiedLogin) {
@@ -139,9 +104,8 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   void dispose() {
-    _masterController.dispose();
-    _entryController.dispose();
-    _flipController.dispose();
+    _nameController.dispose();
+    _emailController.dispose();
     _phoneController.dispose();
     super.dispose();
   }
@@ -175,20 +139,13 @@ class _LoginScreenState extends State<LoginScreen>
           title: Text('$method Setup Required'),
           content: Text(
             '${outcome.message}\n\n'
-            'On an Android device or emulator, enroll Fingerprint or Screen Lock in '
-            'Settings > Security, then try again or use Quick Demo Unlock.',
+            'Enroll Fingerprint or Screen Lock in Android Settings > Security, '
+            'or continue with your mobile number and OTP.',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(),
               child: const Text('OK'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.of(dialogCtx).pop();
-                widget.onQuickLogin('01712345678');
-              },
-              child: const Text('Use Demo OTP'),
             ),
           ],
         ),
@@ -201,1146 +158,632 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final uiState = widget.state;
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: AnimatedBuilder(
-              animation: _masterController,
-              builder: (context, _) {
-                final phase = _masterController.value * 2 * math.pi;
-                return _LockScreen3DBackdrop(
-                  phase: phase,
-                  isOtpSent: uiState.isOtpSent,
-                );
-              },
-            ),
-          ),
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 16,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight - 32,
-                    ),
-                    child: AnimatedBuilder(
-                      animation: Listenable.merge([
-                        _entryController,
-                        _masterController,
-                      ]),
-                      builder: (context, child) {
-                        final entryT = Curves.easeOutBack.transform(
-                          _entryController.value.clamp(0.0, 1.0),
-                        );
-                        final entryScale = 0.94 + 0.06 * entryT;
-                        final entryPitch = (1.0 - entryT) * (10.0 * math.pi / 180.0);
-
-                        return Transform(
-                          alignment: Alignment.center,
-                          transform: Matrix4.identity()
-                            ..setEntry(3, 2, 0.001)
-                            ..rotateX(entryPitch)
-                            ..scaleByDouble(entryScale, entryScale, 1.0, 1.0),
-                          child: child,
-                        );
+      backgroundColor: theme.scaffoldBackgroundColor,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 36,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _GpBrandHeader(
+                      currentLanguage: _currentLanguage,
+                      onLanguageToggle: (selectedLang) {
+                        setState(() => _currentLanguage = selectedLang);
+                        _showMessage('Language set to $selectedLang');
                       },
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            children: [
-                              AnimatedBuilder(
-                                animation: _masterController,
-                                builder: (context, _) {
-                                  final phase =
-                                      _masterController.value * 2 * math.pi;
-                                  return _GpBrandHeader(
-                                    currentLanguage: _currentLanguage,
-                                    phase: phase,
-                                    onLanguageToggle: (selectedLang) {
-                                      setState(
-                                        () => _currentLanguage = selectedLang,
-                                      );
-                                      _showMessage(
-                                        'Language set to $selectedLang',
-                                      );
-                                    },
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 16),
-                              AnimatedBuilder(
-                                animation: _masterController,
-                                builder: (context, _) {
-                                  final t = _masterController.value;
-                                  final phase = t * 2 * math.pi;
-                                  final shimmer =
-                                      -0.5 + ((t * 3.75) % 1.0) * 2.1;
-                                  return _WalletVideoPromoCard(
-                                    isOtpSent: uiState.isOtpSent,
-                                    phoneNumber: uiState.phoneNumber,
-                                    globalPhase: phase,
-                                    shimmerOffset: shimmer,
-                                  );
-                                },
-                              ),
-                              const SizedBox(height: 16),
-                              AnimatedBuilder(
-                                animation: _flipController,
-                                builder: (context, child) {
-                                  final flipAngle = _flipController.value * 360;
-                                  final safeTilt =
-                                      (flipAngle > 90 && flipAngle < 270)
-                                          ? flipAngle - 180
-                                          : flipAngle;
-                                  final lift = uiState.isOtpSent ? 1.015 : 1.0;
-                                  return Transform(
-                                    alignment: Alignment.center,
-                                    transform: Matrix4.identity()
-                                      ..setEntry(3, 2, 0.0011)
-                                      ..rotateX(
-                                        (safeTilt * 0.14) * math.pi / 180.0,
-                                      )
-                                      ..scaleByDouble(lift, lift, 1.0, 1.0),
-                                    child: child,
-                                  );
-                                },
-                                child: WalletSurfaceCard(
-                                  borderColor:
-                                      scheme.primary.withValues(alpha: 0.28),
-                                  padding: const EdgeInsets.all(18),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              WalletIconBadge(
-                                                icon: uiState.isOtpSent
-                                                    ? Icons.verified_user_rounded
-                                                    : Icons.lock_rounded,
-                                                tint: uiState.isOtpSent
-                                                    ? AppColors.gpGreenAccent
-                                                    : AppColors
-                                                        .walletBlueElectric,
-                                                size: 38,
-                                              ),
-                                              const SizedBox(width: 10),
-                                              Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    uiState.isOtpSent
-                                                        ? '2-Step OTP Unlock'
-                                                        : 'Secure Wallet Unlock',
-                                                    style: theme
-                                                        .textTheme.titleSmall
-                                                        ?.copyWith(
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                  Text(
-                                                    uiState.isOtpSent
-                                                        ? 'Verify code to open wallet'
-                                                        : '3D encrypted GP sign-in',
-                                                    style: theme
-                                                        .textTheme.labelSmall
-                                                        ?.copyWith(
-                                                      color: scheme
-                                                          .onSurfaceVariant,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 4,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                              color: uiState.isOtpSent
-                                                  ? AppColors.gpGreenAccent
-                                                      .withValues(alpha: 0.14)
-                                                  : scheme.primaryContainer,
-                                            ),
-                                            child: Text(
-                                              uiState.isOtpSent
-                                                  ? 'OTP'
-                                                  : 'LOCKED',
-                                              style: theme.textTheme.labelSmall
-                                                  ?.copyWith(
-                                                fontWeight: FontWeight.w800,
-                                                letterSpacing: 0.6,
-                                                color: uiState.isOtpSent
-                                                    ? AppColors.gpGreenAccent
-                                                    : scheme.primary,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 14),
-                                      _MobileNumberInputField(
-                                        controller: _phoneController,
-                                        onChanged: widget.onPhoneNumberChanged,
-                                        errorMessage: uiState.errorMessage,
-                                        enabled: !uiState.isOtpSent,
-                                      ),
-                                      AnimatedSwitcher(
-                                        duration:
-                                            const Duration(milliseconds: 280),
-                                        child: uiState.isOtpSent
-                                            ? Padding(
-                                                key: const ValueKey('otp_box'),
-                                                padding: const EdgeInsets.only(
-                                                  top: 14,
-                                                ),
-                                                child: Column(
-                                                  children: [
-                                                    _OtpCodeInputRow(
-                                                      otpCode: uiState.otpCode,
-                                                      onOtpCodeChanged: widget
-                                                          .onOtpCodeChanged,
-                                                    ),
-                                                    const SizedBox(height: 14),
-                                                    _OtpTimerReadout(
-                                                      isOtpSent:
-                                                          uiState.isOtpSent,
-                                                      onResendClick: () {
-                                                        _showMessage(
-                                                          'OTP resent to +880 ${uiState.phoneNumber}',
-                                                        );
-                                                        widget.onSendOtp();
-                                                      },
-                                                    ),
-                                                  ],
-                                                ),
-                                              )
-                                            : const SizedBox.shrink(),
-                                      ),
-                                      const SizedBox(height: 14),
-                                      AnimatedBuilder(
-                                        animation: _masterController,
-                                        builder: (context, _) {
-                                          final shimmer = -0.5 +
-                                              ((_masterController.value * 3.75) %
-                                                      1.0) *
-                                                  2.1;
-                                          final isEnabled = uiState.isOtpSent
-                                              ? uiState.otpCode.length == 4
-                                              : uiState.phoneNumber.length >= 10;
-                                          return _GradientActionButton(
-                                            text: uiState.isOtpSent
-                                                ? 'Verify & Unlock Wallet'
-                                                : 'Continue with OTP',
-                                            shimmerOffset: shimmer,
-                                            enabled: isEnabled,
-                                            isLoading: uiState.isLoading,
-                                            onTap: uiState.isOtpSent
-                                                ? widget.onVerifyOtp
-                                                : widget.onSendOtp,
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              if (!uiState.isOtpSent) ...[
-                                const SizedBox(height: 16),
-                                WalletSurfaceCard(
-                                  onTap: () =>
-                                      widget.onQuickLogin('01712345678'),
-                                  borderColor:
-                                      scheme.primary.withValues(alpha: 0.38),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 12,
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          const WalletIconBadge(
-                                            icon: Icons.phone_android_rounded,
-                                            tint: AppColors.walletBlueElectric,
-                                            size: 36,
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                'Quick Demo Unlock',
-                                                style: theme
-                                                    .textTheme.labelLarge
-                                                    ?.copyWith(
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                              Text(
-                                                '01712345678',
-                                                style: theme
-                                                    .textTheme.labelSmall
-                                                    ?.copyWith(
-                                                  color: scheme.primary,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          color: AppColors.walletBlueElectric,
-                                        ),
-                                        child: Text(
-                                          'Instant Open',
-                                          style: theme.textTheme.labelSmall
-                                              ?.copyWith(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ],
+                    ),
+                    const SizedBox(height: 24),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 240),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      child: switch (uiState.authMode) {
+                        AuthEntryMode.choose => _AuthChoiceView(
+                            key: const ValueKey('auth_choose'),
+                            onChooseLogin: () =>
+                                widget.onSelectAuthMode(AuthEntryMode.login),
+                            onChooseSignUp: () =>
+                                widget.onSelectAuthMode(AuthEntryMode.signUp),
                           ),
-                          const SizedBox(height: 18),
-                          AnimatedBuilder(
-                            animation: _masterController,
-                            builder: (context, _) {
-                              final phase =
-                                  _masterController.value * 2 * math.pi;
-                              return _BiometricAuthRow(
-                                phase: phase,
-                                isBusy: uiState.isLoading,
-                                capability: uiState.biometricCapability,
-                                onBiometricClick: _handleBiometricTap,
+                        AuthEntryMode.login => _LoginFormView(
+                            key: const ValueKey('auth_login'),
+                            uiState: uiState,
+                            phoneController: _phoneController,
+                            onPhoneNumberChanged: widget.onPhoneNumberChanged,
+                            onOtpCodeChanged: widget.onOtpCodeChanged,
+                            onSendOtp: widget.onSendOtp,
+                            onVerifyOtp: widget.onVerifyOtp,
+                            onResendOtp: () {
+                              _showMessage(
+                                'OTP resent to +880 ${uiState.phoneNumber}',
                               );
+                              widget.onSendOtp();
                             },
+                            onBackToOptions: () =>
+                                widget.onSelectAuthMode(AuthEntryMode.choose),
+                            onSwitchToSignUp: () =>
+                                widget.onSelectAuthMode(AuthEntryMode.signUp),
+                            onBiometricClick: _handleBiometricTap,
                           ),
-                        ],
+                        AuthEntryMode.signUp => _SignUpFormView(
+                            key: const ValueKey('auth_signup'),
+                            uiState: uiState,
+                            nameController: _nameController,
+                            emailController: _emailController,
+                            phoneController: _phoneController,
+                            onFullNameChanged: widget.onFullNameChanged,
+                            onEmailChanged: widget.onEmailChanged,
+                            onUserTypeChanged: widget.onUserTypeChanged,
+                            onPhoneNumberChanged: widget.onPhoneNumberChanged,
+                            onOtpCodeChanged: widget.onOtpCodeChanged,
+                            onSendOtp: widget.onSendOtp,
+                            onVerifyOtp: widget.onVerifyOtp,
+                            onResendOtp: () {
+                              _showMessage(
+                                'OTP resent to +880 ${uiState.phoneNumber}',
+                              );
+                              widget.onSendOtp();
+                            },
+                            onBackToOptions: () =>
+                                widget.onSelectAuthMode(AuthEntryMode.choose),
+                            onSwitchToLogin: () =>
+                                widget.onSelectAuthMode(AuthEntryMode.login),
+                          ),
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                    Center(
+                      child: Text(
+                        'myGP  |  Grameenphone Companion',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LockScreen3DBackdrop extends StatelessWidget {
-  const _LockScreen3DBackdrop({
-    required this.phase,
-    required this.isOtpSent,
-  });
-
-  final double phase;
-  final bool isOtpSent;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgTop = isDark ? const Color(0xFF050B16) : const Color(0xFFEAF3FF);
-    final bgMid = isDark ? const Color(0xFF0A1930) : const Color(0xFFF3F8FF);
-    final bgBottom = isDark ? const Color(0xFF081020) : const Color(0xFFF8FAFF);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [bgTop, bgMid, bgBottom],
-        ),
-      ),
-      child: CustomPaint(
-        painter: _Backdrop3DPainter(
-          phase: phase,
-          isOtpSent: isOtpSent,
-          isDark: isDark,
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
   }
 }
 
-class _Backdrop3DPainter extends CustomPainter {
-  const _Backdrop3DPainter({
-    required this.phase,
-    required this.isOtpSent,
-    required this.isDark,
+class _AuthChoiceView extends StatelessWidget {
+  const _AuthChoiceView({
+    super.key,
+    required this.onChooseLogin,
+    required this.onChooseSignUp,
   });
 
-  final double phase;
-  final bool isOtpSent;
-  final bool isDark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final gridColor = isDark
-        ? AppColors.walletSkyAccent.withValues(alpha: 0.16)
-        : AppColors.walletBlueElectric.withValues(alpha: 0.11);
-    final wireframeColor = isOtpSent
-        ? AppColors.gpGreenAccent.withValues(alpha: isDark ? 0.30 : 0.22)
-        : AppColors.walletSkyAccent.withValues(alpha: isDark ? 0.28 : 0.22);
-    final secondaryWireColor =
-        AppColors.walletPurpleAccent.withValues(alpha: isDark ? 0.26 : 0.18);
-
-    final glow1Center = Offset(w * 0.18, h * 0.14);
-    canvas.drawCircle(
-      glow1Center,
-      w * 0.62,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            AppColors.walletBlueElectric
-                .withValues(alpha: isDark ? 0.26 : 0.14),
-            Colors.transparent,
-          ],
-        ).createShader(Rect.fromCircle(center: glow1Center, radius: w * 0.62)),
-    );
-
-    final glow2Center = Offset(w * 0.85, h * 0.56);
-    canvas.drawCircle(
-      glow2Center,
-      w * 0.55,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            AppColors.walletPurpleAccent
-                .withValues(alpha: isDark ? 0.22 : 0.12),
-            Colors.transparent,
-          ],
-        ).createShader(Rect.fromCircle(center: glow2Center, radius: w * 0.55)),
-    );
-
-    final horizonY = h * 0.66;
-    final vanishX = w * 0.5 + math.sin(phase) * (w * 0.04);
-    final gridPaint = Paint()..strokeWidth = 1.0;
-
-    for (int i = -5; i <= 5; i++) {
-      final bottomX = w * 0.5 + i * (w * 0.24);
-      canvas.drawLine(
-        Offset(vanishX, horizonY),
-        Offset(bottomX, h),
-        gridPaint..color = gridColor,
-      );
-    }
-
-    for (int row = 1; row <= 6; row++) {
-      final t = row / 6.0;
-      final y = horizonY + (h - horizonY) * (t * t);
-      canvas.drawLine(
-        Offset(0, y),
-        Offset(w, y),
-        gridPaint
-          ..color = gridColor.withValues(
-            alpha: gridColor.a * (0.4 + 0.6 * t),
-          ),
-      );
-    }
-
-    // 3D Octahedron Wireframe
-    const octaVertices = [
-      _Vec3(0, -1.1, 0),
-      _Vec3(1, 0, 0),
-      _Vec3(0, 0, 1),
-      _Vec3(-1, 0, 0),
-      _Vec3(0, 0, -1),
-      _Vec3(0, 1.1, 0),
-    ];
-    const octaEdges = [
-      (0, 1),
-      (0, 2),
-      (0, 3),
-      (0, 4),
-      (5, 1),
-      (5, 2),
-      (5, 3),
-      (5, 4),
-      (1, 2),
-      (2, 3),
-      (3, 4),
-      (4, 1),
-    ];
-    final octaCenter = Offset(w * 0.84, h * 0.16 + math.sin(phase * 2) * 12);
-    final projectedOcta = octaVertices
-        .map(
-          (v) => _projectVec3(
-            _rotateVec3(v, phase * 0.8, phase * 1.2, phase * 0.4),
-            octaCenter,
-            42,
-          ),
-        )
-        .toList();
-    final octaPaint = Paint()
-      ..color = wireframeColor
-      ..strokeWidth = 1.5
-      ..strokeCap = StrokeCap.round;
-    for (final (a, b) in octaEdges) {
-      canvas.drawLine(projectedOcta[a], projectedOcta[b], octaPaint);
-    }
-
-    // 3D Cube Wireframe
-    const cubeVertices = [
-      _Vec3(-0.7, -0.7, -0.7),
-      _Vec3(0.7, -0.7, -0.7),
-      _Vec3(0.7, 0.7, -0.7),
-      _Vec3(-0.7, 0.7, -0.7),
-      _Vec3(-0.7, -0.7, 0.7),
-      _Vec3(0.7, -0.7, 0.7),
-      _Vec3(0.7, 0.7, 0.7),
-      _Vec3(-0.7, 0.7, 0.7),
-    ];
-    const cubeEdges = [
-      (0, 1),
-      (1, 2),
-      (2, 3),
-      (3, 0),
-      (4, 5),
-      (5, 6),
-      (6, 7),
-      (7, 4),
-      (0, 4),
-      (1, 5),
-      (2, 6),
-      (3, 7),
-    ];
-    final cubeCenter = Offset(w * 0.14, h * 0.76 + math.cos(phase * 1.5) * 10);
-    final projectedCube = cubeVertices
-        .map(
-          (v) => _projectVec3(
-            _rotateVec3(v, phase * 0.6, -phase * 0.9, phase * 0.5),
-            cubeCenter,
-            34,
-          ),
-        )
-        .toList();
-    final cubePaint = Paint()
-      ..color = secondaryWireColor
-      ..strokeWidth = 1.3
-      ..strokeCap = StrokeCap.round;
-    for (final (a, b) in cubeEdges) {
-      canvas.drawLine(projectedCube[a], projectedCube[b], cubePaint);
-    }
-
-    // Floating Glossy 3D Sphere
-    final orb1Center = Offset(
-      w * 0.12 + math.cos(phase) * 10,
-      h * 0.34 + math.sin(phase * 2) * 10,
-    );
-    canvas.drawCircle(
-      orb1Center,
-      18,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            Colors.white.withValues(alpha: isDark ? 0.28 : 0.85),
-            AppColors.walletSkyAccent.withValues(alpha: 0.32),
-            Colors.transparent,
-          ],
-        ).createShader(
-          Rect.fromCircle(
-            center: Offset(orb1Center.dx - 6, orb1Center.dy - 6),
-            radius: 22,
-          ),
-        ),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _Backdrop3DPainter oldDelegate) =>
-      oldDelegate.phase != phase ||
-      oldDelegate.isOtpSent != isOtpSent ||
-      oldDelegate.isDark != isDark;
-}
-
-class _WalletVideoPromoCard extends StatefulWidget {
-  const _WalletVideoPromoCard({
-    required this.isOtpSent,
-    required this.phoneNumber,
-    required this.globalPhase,
-    required this.shimmerOffset,
-  });
-
-  final bool isOtpSent;
-  final String phoneNumber;
-  final double globalPhase;
-  final double shimmerOffset;
-
-  @override
-  State<_WalletVideoPromoCard> createState() => _WalletVideoPromoCardState();
-}
-
-class _WalletVideoPromoCardState extends State<_WalletVideoPromoCard> {
-  bool _isPlaying = true;
-  int _activeScene = 0;
-  double _reelProgress = 0.0;
-  double _dragTiltX = 0.0;
-  double _dragTiltY = 0.0;
-  Timer? _reelTimer;
-
-  static const _sceneTitles = [
-    '3D Wallet Security',
-    'Instant Gift & Share',
-    '5G Packs & Flexiplan',
-  ];
-
-  static const _sceneSubtitles = [
-    'Interactive 3D vault protects balance, SIM and GP Points',
-    'Send data, minutes and balance to friends in seconds',
-    'Build custom bundles with exclusive wallet savings',
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _syncTimer();
-  }
-
-  @override
-  void didUpdateWidget(covariant _WalletVideoPromoCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.isOtpSent != widget.isOtpSent) {
-      if (widget.isOtpSent) {
-        _activeScene = 0;
-      }
-      _syncTimer();
-    }
-  }
-
-  void _syncTimer() {
-    _reelTimer?.cancel();
-    if (_isPlaying && !widget.isOtpSent) {
-      _reelTimer = Timer.periodic(const Duration(milliseconds: 50), (_) {
-        if (!mounted) return;
-        setState(() {
-          _reelProgress += 0.005;
-          if (_reelProgress >= 1.0) {
-            _reelProgress = 0.0;
-          }
-          _activeScene = (_reelProgress * 3).floor().clamp(0, 2);
-        });
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _reelTimer?.cancel();
-    super.dispose();
-  }
+  final VoidCallback onChooseLogin;
+  final VoidCallback onChooseSignUp;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final autoTiltX =
-        _isPlaying ? math.sin(widget.globalPhase * 2) * 3.5 : 0.0;
-    final autoTiltY =
-        _isPlaying ? math.cos(widget.globalPhase * 2) * 5.0 : 0.0;
-    final totalTiltX = (autoTiltX + _dragTiltX) * math.pi / 180.0;
-    final totalTiltY = (autoTiltY + _dragTiltY) * math.pi / 180.0;
+    final scheme = theme.colorScheme;
 
-    return GestureDetector(
-      onPanUpdate: (details) {
-        setState(() {
-          _dragTiltY = (_dragTiltY + details.delta.dx * 0.14).clamp(-14.0, 14.0);
-          _dragTiltX = (_dragTiltX - details.delta.dy * 0.14).clamp(-10.0, 10.0);
-        });
-      },
-      onPanEnd: (_) => setState(() {
-        _dragTiltX = 0.0;
-        _dragTiltY = 0.0;
-      }),
-      onPanCancel: () => setState(() {
-        _dragTiltX = 0.0;
-        _dragTiltY = 0.0;
-      }),
-      child: Transform(
-        alignment: Alignment.center,
-        transform: Matrix4.identity()
-          ..setEntry(3, 2, 0.0011)
-          ..rotateX(totalTiltX)
-          ..rotateY(totalTiltY),
-        child: Container(
-          width: double.infinity,
-          height: 184,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                AppColors.walletNavyDeep,
-                AppColors.walletNavyMid,
-                AppColors.walletBlueElectric,
-              ],
-            ),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.40),
-              width: 1.3,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.walletBlueElectric.withValues(alpha: 0.30),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WalletGradientCard(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  color: Colors.white.withValues(alpha: 0.14),
+                ),
+                child: Text(
+                  'WELCOME TO MYGP',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.9,
+                    color: Colors.white.withValues(alpha: 0.9),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Simple, calm control of your GP number.',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Check balance, explore offers, and customize Flexiplan in one clean space.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: Colors.white.withValues(alpha: 0.80),
+                ),
               ),
             ],
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _VideoReel3DPainter(
-                      phase: _isPlaying ? widget.globalPhase * 3.3 : 0.8,
-                      packetTravel: _isPlaying
-                          ? ((widget.globalPhase / (2 * math.pi)) * 6) % 1.0
-                          : 0.5,
-                      pulse: _isPlaying
-                          ? 0.96 + 0.18 * math.sin(widget.globalPhase * 4).abs()
-                          : 0.95,
-                      shimmerOffset: widget.shimmerOffset,
-                      activeScene: _activeScene,
-                      isOtpSent: widget.isOtpSent,
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              color: Colors.white.withValues(alpha: 0.16),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.28),
-                                width: 0.8,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: _isPlaying
-                                        ? AppColors.gpGreenAccent
-                                        : AppColors.gpOrangeAccent,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  widget.isOtpSent
-                                      ? '3D OTP VAULT'
-                                      : '3D WALLET REEL  |  TILT',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (!widget.isOtpSent)
-                            GestureDetector(
-                              onTap: () {
-                                setState(() => _isPlaying = !_isPlaying);
-                                _syncTimer();
-                              },
-                              child: Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.white.withValues(alpha: 0.18),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.32),
-                                  ),
-                                ),
-                                child: Icon(
-                                  _isPlaying
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
-                                  color: Colors.white,
-                                  size: 17,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      FractionallySizedBox(
-                        widthFactor: 0.66,
-                        child: widget.isOtpSent
-                            ? Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Enter Verification Code',
-                                    style:
-                                        theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '4-digit OTP sent to +880 ${widget.phoneNumber}',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color:
-                                          Colors.white.withValues(alpha: 0.85),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 300),
-                                child: Column(
-                                  key: ValueKey(_activeScene),
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _sceneTitles[_activeScene],
-                                      style:
-                                          theme.textTheme.titleLarge?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      _sceneSubtitles[_activeScene],
-                                      style:
-                                          theme.textTheme.bodySmall?.copyWith(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.85),
-                                      ),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                      ),
-                      Row(
-                        children: List.generate(3, (index) {
-                          final double segmentFill;
-                          if (widget.isOtpSent) {
-                            segmentFill = index == 0 ? 1.0 : 0.25;
-                          } else if (index < _activeScene) {
-                            segmentFill = 1.0;
-                          } else if (index == _activeScene) {
-                            segmentFill =
-                                ((_reelProgress * 3) - index).clamp(0.05, 1.0);
-                          } else {
-                            segmentFill = 0.0;
-                          }
-                          return Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.only(
-                                right: index < 2 ? 6 : 0,
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(2),
-                                child: Container(
-                                  height: 3.5,
-                                  color: Colors.white.withValues(alpha: 0.22),
-                                  alignment: Alignment.centerLeft,
-                                  child: FractionallySizedBox(
-                                    widthFactor: segmentFill,
-                                    child: Container(
-                                      height: 3.5,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Choose how to continue',
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
           ),
         ),
-      ),
+        const SizedBox(height: 12),
+        WalletSurfaceCard(
+          onTap: onChooseLogin,
+          borderColor: scheme.primary.withValues(alpha: 0.35),
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              WalletIconBadge(
+                icon: Icons.login_rounded,
+                tint: scheme.primary,
+                size: 46,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Log In',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Sign in with your GP number, OTP, or biometrics',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 16,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        WalletSurfaceCard(
+          onTap: onChooseSignUp,
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              const WalletIconBadge(
+                icon: Icons.person_add_alt_1_rounded,
+                tint: AppColors.gpGreenAccent,
+                size: 46,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Sign Up',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Create a new myGP account with your mobile number',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 16,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _VideoReel3DPainter extends CustomPainter {
-  const _VideoReel3DPainter({
-    required this.phase,
-    required this.packetTravel,
-    required this.pulse,
-    required this.shimmerOffset,
-    required this.activeScene,
-    required this.isOtpSent,
+class _LoginFormView extends StatelessWidget {
+  const _LoginFormView({
+    super.key,
+    required this.uiState,
+    required this.phoneController,
+    required this.onPhoneNumberChanged,
+    required this.onOtpCodeChanged,
+    required this.onSendOtp,
+    required this.onVerifyOtp,
+    required this.onResendOtp,
+    required this.onBackToOptions,
+    required this.onSwitchToSignUp,
+    required this.onBiometricClick,
   });
 
-  final double phase;
-  final double packetTravel;
-  final double pulse;
-  final double shimmerOffset;
-  final int activeScene;
-  final bool isOtpSent;
+  final LoginState uiState;
+  final TextEditingController phoneController;
+  final ValueChanged<String> onPhoneNumberChanged;
+  final ValueChanged<String> onOtpCodeChanged;
+  final VoidCallback onSendOtp;
+  final VoidCallback onVerifyOtp;
+  final VoidCallback onResendOtp;
+  final VoidCallback onBackToOptions;
+  final VoidCallback onSwitchToSignUp;
+  final ValueChanged<String> onBiometricClick;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isEnabled = uiState.isOtpSent
+        ? uiState.otpCode.length == 4
+        : uiState.phoneNumber.length >= 10;
 
-    final sweepCenter = w * shimmerOffset;
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, w, h),
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.transparent,
-            Colors.white.withValues(alpha: 0.14),
-            Colors.transparent,
-          ],
-        ).createShader(
-          Rect.fromLTRB(sweepCenter - 90, 0, sweepCenter + 90, h),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _AuthFormNavRow(
+          onBack: onBackToOptions,
+          badgeText: uiState.isOtpSent ? 'OTP VERIFICATION' : 'LOG IN',
         ),
-    );
-
-    final wavePath = Path()..moveTo(0, h * 0.74);
-    for (double x = 0; x <= w; x += 12) {
-      final y =
-          h * 0.74 + math.sin((x / w) * 2.5 * math.pi + phase) * (h * 0.08);
-      wavePath.lineTo(x, y);
-    }
-    wavePath
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      wavePath,
-      Paint()..color = AppColors.walletSkyAccent.withValues(alpha: 0.16),
-    );
-
-    final center = Offset(w * 0.81, h * 0.48);
-
-    if (isOtpSent || activeScene == 0) {
-      const verts = [
-        _Vec3(-0.75, -0.75, -0.75),
-        _Vec3(0.75, -0.75, -0.75),
-        _Vec3(0.75, 0.75, -0.75),
-        _Vec3(-0.75, 0.75, -0.75),
-        _Vec3(-0.75, -0.75, 0.75),
-        _Vec3(0.75, -0.75, 0.75),
-        _Vec3(0.75, 0.75, 0.75),
-        _Vec3(-0.75, 0.75, 0.75),
-      ];
-      const edges = [
-        (0, 1),
-        (1, 2),
-        (2, 3),
-        (3, 0),
-        (4, 5),
-        (5, 6),
-        (6, 7),
-        (7, 4),
-        (0, 4),
-        (1, 5),
-        (2, 6),
-        (3, 7),
-      ];
-      canvas.drawCircle(
-        center,
-        44 * pulse,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              AppColors.walletSkyAccent.withValues(alpha: 0.36),
-              Colors.transparent,
+        const SizedBox(height: 12),
+        WalletSurfaceCard(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                uiState.isOtpSent ? 'Enter Verification Code' : 'Log In to myGP',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                uiState.isOtpSent
+                    ? 'Enter the 4-digit OTP sent to +880 ${uiState.phoneNumber}'
+                    : 'Sign in with your 11-digit Grameenphone number',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _MobileNumberInputField(
+                controller: phoneController,
+                onChanged: onPhoneNumberChanged,
+                errorMessage: uiState.errorMessage,
+                enabled: !uiState.isOtpSent,
+              ),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 240),
+                child: uiState.isOtpSent
+                    ? Padding(
+                        key: const ValueKey('login_otp_box'),
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Column(
+                          children: [
+                            _OtpCodeInputRow(
+                              otpCode: uiState.otpCode,
+                              onOtpCodeChanged: onOtpCodeChanged,
+                            ),
+                            const SizedBox(height: 12),
+                            _OtpTimerReadout(
+                              isOtpSent: uiState.isOtpSent,
+                              onResendClick: onResendOtp,
+                            ),
+                          ],
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              const SizedBox(height: 16),
+              _PrimaryAuthButton(
+                text: uiState.isOtpSent
+                    ? 'Verify & Log In'
+                    : 'Continue with OTP',
+                enabled: isEnabled,
+                isLoading: uiState.isLoading,
+                onTap: uiState.isOtpSent ? onVerifyOtp : onSendOtp,
+              ),
             ],
-          ).createShader(Rect.fromCircle(center: center, radius: 44 * pulse)),
-      );
-      final projected = verts
-          .map(
-            (v) => _projectVec3(
-              _rotateVec3(v, phase * 0.65, phase, phase * 0.3),
-              center,
-              30,
-            ),
-          )
-          .toList();
-      final linePaint = Paint()
-        ..color = Colors.white.withValues(alpha: 0.82)
-        ..strokeWidth = 1.8
-        ..strokeCap = StrokeCap.round;
-      for (final (a, b) in edges) {
-        canvas.drawLine(projected[a], projected[b], linePaint);
-      }
-      canvas.drawCircle(
-        center,
-        7 * pulse,
-        Paint()..color = AppColors.gpGreenAccent,
-      );
-    } else if (activeScene == 1) {
-      final startPt = Offset(w * 0.68, h * 0.62);
-      final endPt = Offset(w * 0.90, h * 0.32);
-      canvas.drawLine(
-        startPt,
-        endPt,
-        Paint()
-          ..color = Colors.white.withValues(alpha: 0.34)
-          ..strokeWidth = 2
-          ..strokeCap = StrokeCap.round,
-      );
-      canvas.drawCircle(
-        startPt,
-        10,
-        Paint()
-          ..shader = const RadialGradient(
-            colors: [Colors.white, AppColors.gpOrangeAccent],
-          ).createShader(
-            Rect.fromCircle(
-              center: Offset(startPt.dx - 3, startPt.dy - 3),
-              radius: 12,
+          ),
+        ),
+        const SizedBox(height: 20),
+        _BiometricAuthRow(
+          isBusy: uiState.isLoading,
+          capability: uiState.biometricCapability,
+          onBiometricClick: onBiometricClick,
+        ),
+        const SizedBox(height: 14),
+        Center(
+          child: TextButton(
+            onPressed: onSwitchToSignUp,
+            child: Text(
+              'New to myGP? Create an account',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: scheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
-      );
-      canvas.drawCircle(
-        endPt,
-        10,
-        Paint()
-          ..shader = const RadialGradient(
-            colors: [Colors.white, AppColors.gpGreenAccent],
-          ).createShader(
-            Rect.fromCircle(
-              center: Offset(endPt.dx - 3, endPt.dy - 3),
-              radius: 12,
-            ),
-          ),
-      );
-      final orbX = startPt.dx + (endPt.dx - startPt.dx) * packetTravel;
-      final orbY = startPt.dy +
-          (endPt.dy - startPt.dy) * packetTravel -
-          math.sin(packetTravel * math.pi) * 22;
-      canvas.drawCircle(Offset(orbX, orbY), 6, Paint()..color = Colors.white);
-    } else {
-      const ringPoints = 24;
-      for (int ringIdx = 0; ringIdx <= 1; ringIdx++) {
-        final ringPath = Path();
-        for (int i = 0; i <= ringPoints; i++) {
-          final angle = (i / ringPoints) * 2 * math.pi;
-          final raw = _Vec3(math.cos(angle), math.sin(angle), 0);
-          final rot = ringIdx == 0
-              ? _rotateVec3(raw, 0.9, phase, 0.2)
-              : _rotateVec3(raw, -0.7, -phase * 0.8, 1.1);
-          final pt = _projectVec3(rot, center, 34);
-          if (i == 0) {
-            ringPath.moveTo(pt.dx, pt.dy);
-          } else {
-            ringPath.lineTo(pt.dx, pt.dy);
-          }
-        }
-        canvas.drawPath(
-          ringPath,
-          Paint()
-            ..color = ringIdx == 0
-                ? Colors.white.withValues(alpha: 0.72)
-                : AppColors.walletSkyAccent.withValues(alpha: 0.72)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2,
-        );
-      }
-      final satRaw = _Vec3(
-        math.cos(phase * 1.5),
-        math.sin(phase * 1.5),
-        0,
-      );
-      final satPt =
-          _projectVec3(_rotateVec3(satRaw, 0.9, phase, 0.2), center, 34);
-      canvas.drawCircle(
-        satPt,
-        5.5,
-        Paint()..color = AppColors.gpGreenAccent,
-      );
-    }
+        ),
+      ],
+    );
   }
+}
+
+class _SignUpFormView extends StatelessWidget {
+  const _SignUpFormView({
+    super.key,
+    required this.uiState,
+    required this.nameController,
+    required this.emailController,
+    required this.phoneController,
+    required this.onFullNameChanged,
+    required this.onEmailChanged,
+    required this.onUserTypeChanged,
+    required this.onPhoneNumberChanged,
+    required this.onOtpCodeChanged,
+    required this.onSendOtp,
+    required this.onVerifyOtp,
+    required this.onResendOtp,
+    required this.onBackToOptions,
+    required this.onSwitchToLogin,
+  });
+
+  final LoginState uiState;
+  final TextEditingController nameController;
+  final TextEditingController emailController;
+  final TextEditingController phoneController;
+  final ValueChanged<String> onFullNameChanged;
+  final ValueChanged<String> onEmailChanged;
+  final ValueChanged<String> onUserTypeChanged;
+  final ValueChanged<String> onPhoneNumberChanged;
+  final ValueChanged<String> onOtpCodeChanged;
+  final VoidCallback onSendOtp;
+  final VoidCallback onVerifyOtp;
+  final VoidCallback onResendOtp;
+  final VoidCallback onBackToOptions;
+  final VoidCallback onSwitchToLogin;
 
   @override
-  bool shouldRepaint(covariant _VideoReel3DPainter oldDelegate) =>
-      oldDelegate.phase != phase ||
-      oldDelegate.packetTravel != packetTravel ||
-      oldDelegate.pulse != pulse ||
-      oldDelegate.shimmerOffset != shimmerOffset ||
-      oldDelegate.activeScene != activeScene ||
-      oldDelegate.isOtpSent != isOtpSent;
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isEnabled = uiState.isOtpSent
+        ? uiState.otpCode.length == 4
+        : (uiState.fullName.trim().length >= 2 &&
+            uiState.phoneNumber.length >= 10);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _AuthFormNavRow(
+          onBack: onBackToOptions,
+          badgeText: uiState.isOtpSent ? 'VERIFY NUMBER' : 'SIGN UP',
+        ),
+        const SizedBox(height: 12),
+        WalletSurfaceCard(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                uiState.isOtpSent
+                    ? 'Verify Your Number'
+                    : 'Create myGP Account',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                uiState.isOtpSent
+                    ? 'Enter the 4-digit OTP sent to +880 ${uiState.phoneNumber}'
+                    : 'Enter your details to register with myGP',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: nameController,
+                enabled: !uiState.isOtpSent,
+                onChanged: onFullNameChanged,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: 'Full Name',
+                  hintText: 'e.g. Arafat Hossain',
+                  prefixIcon: const Icon(Icons.person_outline_rounded),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _MobileNumberInputField(
+                controller: phoneController,
+                onChanged: onPhoneNumberChanged,
+                errorMessage: uiState.errorMessage,
+                enabled: !uiState.isOtpSent,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: emailController,
+                enabled: !uiState.isOtpSent,
+                onChanged: onEmailChanged,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: 'Email Address (optional)',
+                  hintText: 'name@example.com',
+                  prefixIcon: const Icon(Icons.mail_outline_rounded),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: ['Prepaid', 'Postpaid'].map((mode) {
+                  final selected = uiState.userType == mode;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: ChoiceChip(
+                      label: Text(
+                        mode,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: selected ? scheme.onPrimary : null,
+                        ),
+                      ),
+                      selected: selected,
+                      selectedColor: scheme.primary,
+                      onSelected: uiState.isOtpSent
+                          ? null
+                          : (_) => onUserTypeChanged(mode),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 240),
+                child: uiState.isOtpSent
+                    ? Padding(
+                        key: const ValueKey('signup_otp_box'),
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Column(
+                          children: [
+                            _OtpCodeInputRow(
+                              otpCode: uiState.otpCode,
+                              onOtpCodeChanged: onOtpCodeChanged,
+                            ),
+                            const SizedBox(height: 12),
+                            _OtpTimerReadout(
+                              isOtpSent: uiState.isOtpSent,
+                              onResendClick: onResendOtp,
+                            ),
+                          ],
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              const SizedBox(height: 16),
+              _PrimaryAuthButton(
+                text: uiState.isOtpSent
+                    ? 'Create Account'
+                    : 'Send Verification OTP',
+                enabled: isEnabled,
+                isLoading: uiState.isLoading,
+                onTap: uiState.isOtpSent ? onVerifyOtp : onSendOtp,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Center(
+          child: TextButton(
+            onPressed: onSwitchToLogin,
+            child: Text(
+              'Already have an account? Log In',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: scheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AuthFormNavRow extends StatelessWidget {
+  const _AuthFormNavRow({
+    required this.onBack,
+    required this.badgeText,
+  });
+
+  final VoidCallback onBack;
+  final String badgeText;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        TextButton.icon(
+          onPressed: onBack,
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 15),
+          label: const Text('Back'),
+          style: TextButton.styleFrom(
+            foregroundColor: scheme.onSurface,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            color: scheme.primaryContainer,
+          ),
+          child: Text(
+            badgeText,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+              color: scheme.onPrimaryContainer,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _GpBrandHeader extends StatelessWidget {
   const _GpBrandHeader({
     required this.currentLanguage,
-    required this.phase,
     required this.onLanguageToggle,
   });
 
   final String currentLanguage;
-  final double phase;
   final ValueChanged<String> onLanguageToggle;
 
   @override
@@ -1353,31 +796,19 @@ class _GpBrandHeader extends StatelessWidget {
       children: [
         Row(
           children: [
-            Transform(
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: scheme.primary,
+              ),
               alignment: Alignment.center,
-              transform: Matrix4.identity()
-                ..setEntry(3, 2, 0.0012)
-                ..rotateY((math.sin(phase * 2) * 18) * math.pi / 180)
-                ..rotateX((math.cos(phase * 2) * 8) * math.pi / 180),
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.7),
-                    width: 1.5,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.walletBlueElectric.withValues(alpha: 0.28),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: CustomPaint(
-                  painter: _GpCoinEmblemPainter(),
+              child: Text(
+                'GP',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: scheme.onPrimary,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
@@ -1385,49 +816,15 @@ class _GpBrandHeader extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Text(
-                      'myGP',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: scheme.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(6),
-                        color: scheme.primaryContainer,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.shield_rounded,
-                            size: 10,
-                            color: scheme.primary,
-                          ),
-                          const SizedBox(width: 3),
-                          Text(
-                            '3D LOCK',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              color: scheme.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                Text(
+                  'myGP',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: scheme.onSurface,
+                  ),
                 ),
                 Text(
-                  'Grameenphone Digital Wallet',
+                  'Grameenphone Companion',
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -1439,8 +836,8 @@ class _GpBrandHeader extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            color: scheme.surface.withValues(alpha: 0.88),
+            borderRadius: BorderRadius.circular(18),
+            color: scheme.surface,
             border: Border.all(
               color: scheme.outlineVariant.withValues(alpha: 0.8),
             ),
@@ -1452,13 +849,13 @@ class _GpBrandHeader extends StatelessWidget {
               return GestureDetector(
                 onTap: () => onLanguageToggle(lang),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
+                  duration: const Duration(milliseconds: 180),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 13,
+                    horizontal: 12,
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                     color: selected ? scheme.primary : Colors.transparent,
                   ),
                   child: Text(
@@ -1480,65 +877,17 @@ class _GpBrandHeader extends StatelessWidget {
   }
 }
 
-class _GpCoinEmblemPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final radius = size.shortestSide / 2;
-    canvas.drawCircle(
-      Offset(size.width / 2, size.height / 2),
-      radius,
-      Paint()
-        ..shader = const RadialGradient(
-          colors: [
-            Color(0xFF6AD4FF),
-            AppColors.gpCyanLight,
-            AppColors.walletBlueElectric,
-            AppColors.gpCyanDark,
-          ],
-        ).createShader(
-          Rect.fromCircle(
-            center: Offset(size.width * 0.3, size.height * 0.25),
-            radius: radius * 1.4,
-          ),
-        ),
-    );
-    final path = Path()
-      ..moveTo(size.width * 0.28, size.height * 0.72)
-      ..cubicTo(
-        size.width * 0.18,
-        size.height * 0.28,
-        size.width * 0.62,
-        size.height * 0.18,
-        size.width * 0.82,
-        size.height * 0.38,
-      )
-      ..cubicTo(
-        size.width * 0.72,
-        size.height * 0.68,
-        size.width * 0.42,
-        size.height * 0.82,
-        size.width * 0.28,
-        size.height * 0.72,
-      )
-      ..close();
-    canvas.drawPath(path, Paint()..color = Colors.white);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
 class _BdFlagPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = const Color(0xFF006A4E),
+      Paint()..color = const Color(0xFF2D6A52),
     );
     canvas.drawCircle(
       Offset(size.width * 0.45, size.height * 0.5),
       size.height * 0.28,
-      Paint()..color = const Color(0xFFF42A41),
+      Paint()..color = const Color(0xFFC95151),
     );
   }
 
@@ -1581,7 +930,7 @@ class _MobileNumberInputField extends StatelessWidget {
             ? 'Enter 11-digit GP number (e.g. 017XXXXXXXX)'
             : null,
         errorText: errorMessage,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
         prefixIcon: Padding(
           padding: const EdgeInsets.only(left: 12, right: 8),
           child: Row(
@@ -1674,6 +1023,8 @@ class _OtpCodeInputRowState extends State<_OtpCodeInputRow> {
             child: TextField(
               controller: _controller,
               focusNode: _focusNode,
+              showCursor: false,
+              enableInteractiveSelection: false,
               keyboardType: TextInputType.number,
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
@@ -1694,25 +1045,17 @@ class _OtpCodeInputRowState extends State<_OtpCodeInputRow> {
                   (widget.otpCode.length == 4 && index == 3);
 
               return Container(
-                width: 58,
-                height: 62,
-                margin: EdgeInsets.only(right: index < 3 ? 14 : 0),
+                width: 56,
+                height: 58,
+                margin: EdgeInsets.only(right: index < 3 ? 12 : 0),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: scheme.surface,
-                  borderRadius: BorderRadius.circular(16),
+                  color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: isFocused ? scheme.primary : scheme.outlineVariant,
                     width: isFocused ? 2 : 1,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black
-                          .withValues(alpha: isFocused ? 0.10 : 0.03),
-                      blurRadius: isFocused ? 10 : 3,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
                 ),
                 child: Text(
                   digit,
@@ -1830,18 +1173,16 @@ class _OtpTimerReadoutState extends State<_OtpTimerReadout> {
   }
 }
 
-class _GradientActionButton extends StatelessWidget {
-  const _GradientActionButton({
+class _PrimaryAuthButton extends StatelessWidget {
+  const _PrimaryAuthButton({
     required this.text,
     required this.onTap,
-    required this.shimmerOffset,
     required this.enabled,
     required this.isLoading,
   });
 
   final String text;
   final VoidCallback onTap;
-  final double shimmerOffset;
   final bool enabled;
   final bool isLoading;
 
@@ -1850,127 +1191,48 @@ class _GradientActionButton extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return GestureDetector(
-      onTap: (enabled && !isLoading) ? onTap : null,
-      child: Container(
-        width: double.infinity,
-        height: 54,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: enabled
-              ? const LinearGradient(
-                  colors: [
-                    AppColors.walletBlueElectric,
-                    AppColors.gpCyanLight,
-                    AppColors.walletNavyMid,
-                  ],
-                )
-              : LinearGradient(
-                  colors: [
-                    scheme.onSurface.withValues(alpha: 0.12),
-                    scheme.onSurface.withValues(alpha: 0.12),
-                  ],
-                ),
-          border: enabled
-              ? Border.all(color: Colors.white.withValues(alpha: 0.45))
-              : null,
-          boxShadow: enabled
-              ? [
-                  BoxShadow(
-                    color: AppColors.walletBlueElectric.withValues(alpha: 0.28),
-                    blurRadius: 12,
-                    offset: const Offset(0, 5),
-                  ),
-                ]
-              : null,
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              if (enabled && !isLoading)
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _ButtonShimmerPainter(shimmerOffset: shimmerOffset),
-                  ),
-                ),
-              if (isLoading)
-                const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2.5,
-                  ),
-                )
-              else
-                Text(
-                  text,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: enabled
-                        ? Colors.white
-                        : scheme.onSurface.withValues(alpha: 0.38),
-                  ),
-                ),
-            ],
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: FilledButton(
+        onPressed: (enabled && !isLoading) ? onTap : null,
+        style: FilledButton.styleFrom(
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
+        child: isLoading
+            ? SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  color: scheme.onPrimary,
+                  strokeWidth: 2.4,
+                ),
+              )
+            : Text(
+                text,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: enabled
+                      ? scheme.onPrimary
+                      : scheme.onSurface.withValues(alpha: 0.38),
+                ),
+              ),
       ),
     );
   }
-}
-
-class _ButtonShimmerPainter extends CustomPainter {
-  const _ButtonShimmerPainter({required this.shimmerOffset});
-
-  final double shimmerOffset;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final sweepCenter = size.width * shimmerOffset;
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = LinearGradient(
-          colors: [
-            Colors.transparent,
-            Colors.white.withValues(alpha: 0.22),
-            Colors.transparent,
-          ],
-        ).createShader(
-          Rect.fromLTRB(sweepCenter - 70, 0, sweepCenter + 70, size.height),
-        ),
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, 0, size.width, size.height * 0.45),
-        const Radius.circular(16),
-      ),
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.white.withValues(alpha: 0.24), Colors.transparent],
-        ).createShader(Rect.fromLTWH(0, 0, size.width, size.height * 0.45)),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _ButtonShimmerPainter oldDelegate) =>
-      oldDelegate.shimmerOffset != shimmerOffset;
 }
 
 class _BiometricAuthRow extends StatelessWidget {
   const _BiometricAuthRow({
-    required this.phase,
     required this.isBusy,
     required this.capability,
     required this.onBiometricClick,
   });
 
-  final double phase;
   final bool isBusy;
   final BiometricCapability? capability;
   final ValueChanged<String> onBiometricClick;
@@ -1982,10 +1244,10 @@ class _BiometricAuthRow extends StatelessWidget {
     final hasAny = capability?.hasAnyEnrolled ?? false;
     final isSupported = capability?.isDeviceSupported ?? false;
     final headerLabel = hasAny
-        ? '  Or 3D Biometric Unlock (Ready)  '
+        ? '  Or Biometric Sign In (Ready)  '
         : isSupported
             ? '  Or Biometric / Device Lock  '
-            : '  Or 3D Biometric Unlock  ';
+            : '  Or Biometric Sign In  ';
 
     return Column(
       children: [
@@ -1993,7 +1255,7 @@ class _BiometricAuthRow extends StatelessWidget {
           children: [
             Expanded(
               child: Divider(
-                color: scheme.outlineVariant.withValues(alpha: 0.6),
+                color: scheme.outlineVariant.withValues(alpha: 0.7),
               ),
             ),
             Text(
@@ -2005,81 +1267,66 @@ class _BiometricAuthRow extends StatelessWidget {
             ),
             Expanded(
               child: Divider(
-                color: scheme.outlineVariant.withValues(alpha: 0.6),
+                color: scheme.outlineVariant.withValues(alpha: 0.7),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
-              child: Transform(
-                alignment: Alignment.center,
-                transform: Matrix4.identity()
-                  ..setEntry(3, 2, 0.0012)
-                  ..rotateY((math.sin(phase * 2) * 3) * math.pi / 180),
-                child: WalletSurfaceCard(
-                  onTap: isBusy ? null : () => onBiometricClick('Fingerprint'),
-                  borderRadius: 18,
-                  borderColor:
-                      AppColors.walletBlueElectric.withValues(alpha: 0.28),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 10,
-                    horizontal: 12,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const WalletIconBadge(
-                        icon: Icons.fingerprint_rounded,
-                        tint: AppColors.walletBlueElectric,
-                        size: 34,
+              child: WalletSurfaceCard(
+                onTap: isBusy ? null : () => onBiometricClick('Fingerprint'),
+                borderRadius: 16,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 12,
+                  horizontal: 12,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    WalletIconBadge(
+                      icon: Icons.fingerprint_rounded,
+                      tint: scheme.primary,
+                      size: 34,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Fingerprint',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Fingerprint',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
-              child: Transform(
-                alignment: Alignment.center,
-                transform: Matrix4.identity()
-                  ..setEntry(3, 2, 0.0012)
-                  ..rotateY((-math.sin(phase * 2) * 3) * math.pi / 180),
-                child: WalletSurfaceCard(
-                  onTap: isBusy ? null : () => onBiometricClick('Face ID'),
-                  borderRadius: 18,
-                  borderColor: AppColors.gpGreenAccent.withValues(alpha: 0.30),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 10,
-                    horizontal: 12,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const WalletIconBadge(
-                        icon: Icons.face_rounded,
-                        tint: AppColors.gpGreenAccent,
-                        size: 34,
+              child: WalletSurfaceCard(
+                onTap: isBusy ? null : () => onBiometricClick('Face ID'),
+                borderRadius: 16,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 12,
+                  horizontal: 12,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const WalletIconBadge(
+                      icon: Icons.face_rounded,
+                      tint: AppColors.gpGreenAccent,
+                      size: 34,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Face ID',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Face ID',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),

@@ -53,7 +53,7 @@ class EmergencyBalanceScreen extends StatelessWidget {
         children: [
           WalletTopBar(
             title: 'Emergency Balance',
-            subtitle: 'Instant wallet credit line',
+            subtitle: 'Instant emergency credit line',
             onBack: onBack,
           ),
           Expanded(
@@ -88,7 +88,7 @@ class EmergencyBalanceScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Wallet: Tk ${mainBalanceBdt.toStringAsFixed(2)}',
+                        'Balance: Tk ${mainBalanceBdt.toStringAsFixed(2)}',
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                           color: Colors.white,

@@ -12,6 +12,7 @@ import 'ui/screens/gift_pack_screen.dart';
 import 'ui/screens/gp_points_screen.dart';
 import 'ui/screens/history_screen.dart';
 import 'ui/screens/home_screen.dart';
+import 'ui/screens/home_tabs_content.dart';
 import 'ui/screens/login_screen.dart';
 import 'ui/screens/notifications_screen.dart';
 import 'ui/screens/pack_detail_screen.dart';
@@ -43,6 +44,8 @@ class _MyGpAppState extends State<MyGpApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final LoginController _loginController;
   late final HomeController _homeController;
+  ThemeMode _themeMode = ThemeMode.system;
+  bool _wasLoggedIn = false;
 
   @override
   void initState() {
@@ -52,14 +55,51 @@ class _MyGpAppState extends State<MyGpApp> {
       biometricService: widget.biometricService,
     );
     _homeController = HomeController(asyncDelay: widget.homeAsyncDelay);
+    _loginController.addListener(_syncLoginUserToHome);
     _loginController.checkBiometrics();
+  }
+
+  void _syncLoginUserToHome() {
+    final loginState = _loginController.state;
+    if (loginState.isLoggedIn && !_wasLoggedIn) {
+      _wasLoggedIn = true;
+      final loggedUser = loginState.user;
+      if (loggedUser != null) {
+        _homeController.updateUser(
+          _homeController.state.user.copyWith(
+            phoneNumber: loggedUser.phoneNumber,
+            name: loggedUser.name,
+            email: loggedUser.email.isNotEmpty
+                ? loggedUser.email
+                : _homeController.state.user.email,
+            userType: loggedUser.userType,
+            starStatus: loggedUser.starStatus,
+            gpPoints: loggedUser.gpPoints,
+            profileCompleted: loggedUser.profileCompleted,
+          ),
+        );
+      }
+      _homeController.selectTab(0);
+    } else if (!loginState.isLoggedIn) {
+      _wasLoggedIn = false;
+    }
   }
 
   @override
   void dispose() {
+    _loginController.removeListener(_syncLoginUserToHome);
     _loginController.dispose();
     _homeController.dispose();
     super.dispose();
+  }
+
+  void _toggleThemeMode(BuildContext context) {
+    final effectiveDark = _themeMode == ThemeMode.dark ||
+        (_themeMode == ThemeMode.system &&
+            MediaQuery.platformBrightnessOf(context) == Brightness.dark);
+    setState(() {
+      _themeMode = effectiveDark ? ThemeMode.light : ThemeMode.dark;
+    });
   }
 
   void _popRoute() {
@@ -101,6 +141,18 @@ class _MyGpAppState extends State<MyGpApp> {
         mainBalanceBdt: _homeController.state.balanceInfo.mainBalanceBdt,
         fnfNumbers: _homeController.state.fnfNumbers,
         onPurchaseFlexiplan: _homeController.purchaseFlexiplan,
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _openLifestyle() {
+    _pushScreen(
+      (_) => LifestyleScreen(
+        lifestyleItems: _homeController.state.lifestyleItems,
+        dailySpinClaimed: _homeController.state.dailySpinClaimed,
+        onClaimDailySpin: _homeController.claimDailySpinBonus,
+        onToggleLifestyle: _homeController.toggleLifestyleSubscription,
         onBack: _popRoute,
       ),
     );
@@ -255,7 +307,7 @@ class _MyGpAppState extends State<MyGpApp> {
   void _handleQuickAction(String actionId) {
     switch (actionId) {
       case 'flexiplan':
-        _openFlexiplan();
+        _homeController.selectTab(2);
       case 'gift':
         _openGiftPack();
       case 'transfer':
@@ -269,7 +321,7 @@ class _MyGpAppState extends State<MyGpApp> {
       case 'roaming':
         _homeController.selectOfferCategory(PackCategory.specialOffer);
       case 'bills':
-        _homeController.selectTab(3);
+        _openLifestyle();
       case 'history':
         _openHistory();
       case 'points':
@@ -279,18 +331,18 @@ class _MyGpAppState extends State<MyGpApp> {
       case 'services':
         _openVasServices();
       default:
-        _homeController.selectTab(4);
+        _openProfile();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'MYGP',
+      title: 'myGP',
       debugShowCheckedModeBanner: false,
       theme: MyGpTheme.light(),
       darkTheme: MyGpTheme.dark(),
-      themeMode: ThemeMode.system,
+      themeMode: _themeMode,
       navigatorKey: _navigatorKey,
       home: AnimatedBuilder(
         animation: Listenable.merge([_loginController, _homeController]),
@@ -299,17 +351,30 @@ class _MyGpAppState extends State<MyGpApp> {
           if (!loginState.isLoggedIn) {
             return LoginScreen(
               state: loginState,
+              onSelectAuthMode: _loginController.selectAuthMode,
+              onFullNameChanged: _loginController.onFullNameChanged,
+              onEmailChanged: _loginController.onEmailChanged,
+              onUserTypeChanged: _loginController.onUserTypeChanged,
               onPhoneNumberChanged: _loginController.onPhoneNumberChanged,
               onOtpCodeChanged: _loginController.onOtpCodeChanged,
               onSendOtp: _loginController.sendOtp,
               onVerifyOtp: _loginController.verifyOtp,
-              onQuickLogin: _loginController.quickLogin,
               onBiometricAuth: _loginController.authenticateWithBiometric,
               onLoginSuccess: () {
-                final phone = _loginController.state.phoneNumber;
-                if (phone.length == 11) {
+                final loggedUser = _loginController.state.user;
+                if (loggedUser != null) {
                   _homeController.updateUser(
-                    _homeController.state.user.copyWith(phoneNumber: phone),
+                    _homeController.state.user.copyWith(
+                      phoneNumber: loggedUser.phoneNumber,
+                      name: loggedUser.name,
+                      email: loggedUser.email.isNotEmpty
+                          ? loggedUser.email
+                          : _homeController.state.user.email,
+                      userType: loggedUser.userType,
+                      starStatus: loggedUser.starStatus,
+                      gpPoints: loggedUser.gpPoints,
+                      profileCompleted: loggedUser.profileCompleted,
+                    ),
                   );
                 }
                 _homeController.selectTab(0);
@@ -321,6 +386,7 @@ class _MyGpAppState extends State<MyGpApp> {
             state: _homeController.state,
             onActionClick: _handleQuickAction,
             onTabSelected: _homeController.selectTab,
+            onToggleThemeMode: () => _toggleThemeMode(context),
             onRefreshBalance: _homeController.refreshBalance,
             onRechargeClick: _openRecharge,
             onPackClick: _openPackDetail,
@@ -329,6 +395,7 @@ class _MyGpAppState extends State<MyGpApp> {
             onPurchaseFlexiplan: _homeController.purchaseFlexiplan,
             onClaimDailySpin: _homeController.claimDailySpinBonus,
             onToggleLifestyle: _homeController.toggleLifestyleSubscription,
+            onNavigateToLifestyle: _openLifestyle,
             onNavigateToBalanceTransfer: _openBalanceTransfer,
             onNavigateToFlexiplan: _openFlexiplan,
             onNavigateToEmergency: _openEmergencyBalance,

@@ -322,7 +322,7 @@ class HomeController extends ChangeNotifier {
       OfferItem(
         id: 'o3',
         title: 'Platinum Star Cashback Offer',
-        description: 'Get 15% cashback on 30 GB Mega Pack via MyGP Wallet',
+        description: 'Get 15% cashback on 30 GB Mega Pack via myGP',
         discountTag: '15% Back',
         packId: 'p2',
       ),
@@ -337,7 +337,7 @@ class HomeController extends ChangeNotifier {
         id: 'o5',
         title: '40% Off Flash 50 GB Pack',
         description:
-            'Limited time wallet offer: 50 GB valid for 15 days at Tk 299',
+            'Limited time offer: 50 GB valid for 15 days at Tk 299',
         discountTag: 'Flash Deal',
         packId: 'p9',
       ),

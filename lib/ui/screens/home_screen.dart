@@ -15,6 +15,7 @@ class HomeScreen extends StatefulWidget {
     required this.state,
     required this.onActionClick,
     required this.onTabSelected,
+    required this.onToggleThemeMode,
     required this.onRefreshBalance,
     required this.onRechargeClick,
     required this.onPackClick,
@@ -23,6 +24,7 @@ class HomeScreen extends StatefulWidget {
     required this.onPurchaseFlexiplan,
     required this.onClaimDailySpin,
     required this.onToggleLifestyle,
+    required this.onNavigateToLifestyle,
     required this.onNavigateToBalanceTransfer,
     required this.onNavigateToFlexiplan,
     required this.onNavigateToEmergency,
@@ -38,6 +40,7 @@ class HomeScreen extends StatefulWidget {
   final HomeState state;
   final ValueChanged<String> onActionClick;
   final ValueChanged<int> onTabSelected;
+  final VoidCallback onToggleThemeMode;
   final VoidCallback onRefreshBalance;
   final VoidCallback onRechargeClick;
   final ValueChanged<String> onPackClick;
@@ -53,6 +56,7 @@ class HomeScreen extends StatefulWidget {
   }) onPurchaseFlexiplan;
   final ActionResult Function() onClaimDailySpin;
   final ValueChanged<String> onToggleLifestyle;
+  final VoidCallback onNavigateToLifestyle;
   final VoidCallback onNavigateToBalanceTransfer;
   final VoidCallback onNavigateToFlexiplan;
   final VoidCallback onNavigateToEmergency;
@@ -128,40 +132,12 @@ class _HomeScreenState extends State<HomeScreen> {
             onPurchaseFlexiplan: widget.onPurchaseFlexiplan,
           ),
         );
-      case 3:
-        return KeyedSubtree(
-          key: const ValueKey('tab_lifestyle'),
-          child: LifestyleTabContent(
-            lifestyleItems: state.lifestyleItems,
-            dailySpinClaimed: state.dailySpinClaimed,
-            onClaimDailySpin: widget.onClaimDailySpin,
-            onToggleLifestyle: widget.onToggleLifestyle,
-          ),
-        );
-      case 4:
-        return KeyedSubtree(
-          key: const ValueKey('tab_menu'),
-          child: MenuTabContent(
-            state: state,
-            onNavigateToGiftPack: () => widget.onGiftPackClick(null),
-            onNavigateToBalanceTransfer: widget.onNavigateToBalanceTransfer,
-            onNavigateToFlexiplan: widget.onNavigateToFlexiplan,
-            onNavigateToRecharge: widget.onRechargeClick,
-            onNavigateToEmergency: widget.onNavigateToEmergency,
-            onNavigateToGpPoints: widget.onNavigateToGpPoints,
-            onNavigateToHistory: widget.onNavigateToHistory,
-            onNavigateToVas: widget.onNavigateToVas,
-            onNavigateToNotifications: widget.onNavigateToNotifications,
-            onNavigateToProfile: widget.onNavigateToProfile,
-            onLogout: widget.onLogout,
-          ),
-        );
       default:
         return KeyedSubtree(
           key: const ValueKey('tab_home'),
           child: AnimatedOpacity(
             opacity: _entered ? 1.0 : 0.0,
-            duration: const Duration(milliseconds: 420),
+            duration: const Duration(milliseconds: 360),
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
@@ -169,6 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   user: state.user,
                   unreadNotificationCount:
                       state.notifications.where((n) => !n.isRead).length,
+                  onToggleThemeMode: widget.onToggleThemeMode,
                   onProfileClick: widget.onNavigateToProfile,
                   onNotificationClick: widget.onNavigateToNotifications,
                   onAiClick: widget.onNavigateToAiAgent,
@@ -242,7 +219,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 22),
                   _LifestyleSpotlightSection(
                     items: state.lifestyleItems,
-                    onOpenHubClick: () => widget.onTabSelected(3),
+                    onOpenHubClick: widget.onNavigateToLifestyle,
                   ),
                 ],
                 if (state.transactions.isNotEmpty) ...[
@@ -288,6 +265,7 @@ class _HomeHeader extends StatelessWidget {
   const _HomeHeader({
     required this.user,
     required this.unreadNotificationCount,
+    required this.onToggleThemeMode,
     required this.onProfileClick,
     required this.onNotificationClick,
     required this.onAiClick,
@@ -295,6 +273,7 @@ class _HomeHeader extends StatelessWidget {
 
   final User user;
   final int unreadNotificationCount;
+  final VoidCallback onToggleThemeMode;
   final VoidCallback onProfileClick;
   final VoidCallback onNotificationClick;
   final VoidCallback onAiClick;
@@ -310,10 +289,11 @@ class _HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final firstName = user.name.trim().split(' ').first;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -323,8 +303,8 @@ class _HomeHeader extends StatelessWidget {
                 GestureDetector(
                   onTap: onProfileClick,
                   child: SizedBox(
-                    width: 50,
-                    height: 50,
+                    width: 46,
+                    height: 46,
                     child: Stack(
                       children: [
                         Container(
@@ -336,27 +316,18 @@ class _HomeHeader extends StatelessWidget {
                               colors: [
                                 AppColors.walletBlueElectric,
                                 AppColors.walletSkyAccent,
-                                AppColors.walletPurpleAccent,
                               ],
                             ),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.85),
+                              color: scheme.surface,
                               width: 1.5,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.walletBlueElectric
-                                    .withValues(alpha: 0.28),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
                           ),
                           alignment: Alignment.center,
                           child: Text(
                             user.initials,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
                               color: Colors.white,
                             ),
                           ),
@@ -365,8 +336,8 @@ class _HomeHeader extends StatelessWidget {
                           right: 0,
                           bottom: 0,
                           child: Container(
-                            width: 13,
-                            height: 13,
+                            width: 12,
+                            height: 12,
                             padding: const EdgeInsets.all(2),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
@@ -384,7 +355,7 @@ class _HomeHeader extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -392,7 +363,7 @@ class _HomeHeader extends StatelessWidget {
                       Text(
                         '${_greeting()}, $firstName',
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -404,14 +375,9 @@ class _HomeHeader extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(10),
                           color: AppColors.walletGoldAccent
-                              .withValues(alpha: 0.16),
-                          border: Border.all(
-                            color: AppColors.walletGoldAccent
-                                .withValues(alpha: 0.45),
-                            width: 0.8,
-                          ),
+                              .withValues(alpha: 0.14),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -419,13 +385,13 @@ class _HomeHeader extends StatelessWidget {
                             const Icon(
                               Icons.star_rounded,
                               color: AppColors.walletGoldAccent,
-                              size: 14,
+                              size: 13,
                             ),
                             const SizedBox(width: 4),
                             Text(
                               user.starStatus,
                               style: theme.textTheme.labelSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],
@@ -439,75 +405,97 @@ class _HomeHeader extends StatelessWidget {
           ),
           Row(
             children: [
+              Tooltip(
+                message: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+                child: InkWell(
+                  key: const Key('theme_toggle_button'),
+                  borderRadius: BorderRadius.circular(19),
+                  onTap: onToggleThemeMode,
+                  child: Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: scheme.surface,
+                      border: Border.all(
+                        color: scheme.outlineVariant.withValues(alpha: 0.75),
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      isDark
+                          ? Icons.light_mode_outlined
+                          : Icons.dark_mode_outlined,
+                      color: scheme.onSurfaceVariant,
+                      size: 18,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 7),
               InkWell(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(19),
                 onTap: onAiClick,
                 child: Container(
-                  width: 44,
-                  height: 44,
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.walletPurpleAccent.withValues(alpha: 0.14),
+                    color: AppColors.walletPurpleAccent.withValues(alpha: 0.12),
                     border: Border.all(
                       color:
-                          AppColors.walletPurpleAccent.withValues(alpha: 0.45),
+                          AppColors.walletPurpleAccent.withValues(alpha: 0.30),
                     ),
                   ),
                   alignment: Alignment.center,
                   child: const Icon(
                     Icons.auto_awesome_rounded,
                     color: AppColors.walletPurpleAccent,
-                    size: 20,
+                    size: 18,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 7),
               InkWell(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(19),
                 onTap: onNotificationClick,
                 child: Container(
-                  width: 44,
-                  height: 44,
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: scheme.surface,
                     border: Border.all(
-                      color: scheme.outlineVariant.withValues(alpha: 0.7),
+                      color: scheme.outlineVariant.withValues(alpha: 0.75),
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
                   ),
                   alignment: Alignment.center,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
                       Icon(
-                        Icons.notifications_rounded,
-                        color: scheme.onSurface,
+                        Icons.notifications_none_rounded,
+                        color: scheme.onSurfaceVariant,
+                        size: 20,
                       ),
                       if (unreadNotificationCount > 0)
                         Positioned(
-                          right: -5,
+                          right: -4,
                           top: -4,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
+                              horizontal: 4,
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.gpOrangeAccent,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               unreadNotificationCount.toString(),
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 10,
+                                fontSize: 9.5,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -546,200 +534,166 @@ class _HeroCard extends StatefulWidget {
   State<_HeroCard> createState() => _HeroCardState();
 }
 
-class _HeroCardState extends State<_HeroCard>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _tiltController;
+class _HeroCardState extends State<_HeroCard> {
   bool _balanceVisible = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _tiltController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 5200),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _tiltController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final balanceInfo = widget.balanceInfo;
 
-    return AnimatedBuilder(
-      animation: _tiltController,
-      builder: (context, child) {
-        final phase = _tiltController.value * 2 * math.pi;
-        final rotX = math.sin(phase) * 0.032;
-        final rotY = math.sin(phase * 0.7) * 0.044;
-        final matrix = Matrix4.identity()
-          ..setEntry(3, 2, 0.0008)
-          ..rotateX(rotX)
-          ..rotateY(rotY);
-        return Transform(
-          alignment: Alignment.center,
-          transform: matrix,
-          child: child,
-        );
-      },
-      child: WalletGradientCard(
-        colors: const [
-          AppColors.walletNavyDeep,
-          AppColors.walletNavyMid,
-          AppColors.walletBlueElectric,
-        ],
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    CustomPaint(
-                      size: const Size(30, 22),
-                      painter: _EmvChipPainter(),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'MYGP WALLET',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.0,
-                        color: Colors.white.withValues(alpha: 0.8),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    InkWell(
-                      onTap: widget.onRefreshClick,
-                      borderRadius: BorderRadius.circular(12),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Icon(
-                          Icons.refresh_rounded,
-                          size: 16,
-                          color: Colors.white.withValues(alpha: 0.9),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
+    return WalletGradientCard(
+      colors: const [
+        AppColors.walletNavyDeep,
+        AppColors.walletNavyMid,
+        AppColors.walletBlueElectric,
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  CustomPaint(
+                    size: const Size(28, 20),
+                    painter: _EmvChipPainter(),
                   ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    color: Colors.white.withValues(alpha: 0.16),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.25),
-                      width: 0.8,
-                    ),
-                  ),
-                  child: Text(
-                    'PREPAID  |  ${widget.phoneNumber}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: Text(
-                    _balanceVisible
-                        ? 'Tk ${balanceInfo.mainBalanceBdt.toStringAsFixed(2)}'
-                        : 'Tk ****.**',
-                    key: ValueKey<bool>(_balanceVisible),
-                    style: theme.textTheme.headlineLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 32,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: () =>
-                      setState(() => _balanceVisible = !_balanceVisible),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Icon(
-                      _balanceVisible
-                          ? Icons.visibility_rounded
-                          : Icons.visibility_off_rounded,
-                      color: Colors.white.withValues(alpha: 0.85),
-                      size: 18,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  balanceInfo.mainBalanceExpiry,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.78),
-                  ),
-                ),
-                if (balanceInfo.emergencyBalanceBdt > 0)
+                  const SizedBox(width: 8),
                   Text(
-                    'Due: Tk ${balanceInfo.emergencyBalanceBdt.toStringAsFixed(0)}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.gpOrangeAccent,
+                    'myGP',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      color: Colors.white.withValues(alpha: 0.88),
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: WalletPillAction(
-                    label: 'Top Up',
-                    icon: Icons.add_rounded,
-                    onTap: widget.onRechargeClick,
-                    containerColor: AppColors.gpOrangeAccent,
+                  const SizedBox(width: 4),
+                  InkWell(
+                    onTap: widget.onRefreshClick,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.refresh_rounded,
+                        size: 16,
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  color: Colors.white.withValues(alpha: 0.14),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.22),
+                    width: 0.8,
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: WalletPillAction(
-                    label: 'Gift',
-                    icon: Icons.card_giftcard_rounded,
-                    onTap: widget.onGiftClick,
-                    containerColor: Colors.white.withValues(alpha: 0.18),
+                child: Text(
+                  'PREPAID  |  ${widget.phoneNumber}',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: WalletPillAction(
-                    label: 'Share',
-                    icon: Icons.swap_horiz_rounded,
-                    onTap: widget.onShareClick,
-                    containerColor: Colors.white.withValues(alpha: 0.18),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: Text(
+                  _balanceVisible
+                      ? 'Tk ${balanceInfo.mainBalanceBdt.toStringAsFixed(2)}'
+                      : 'Tk ****.**',
+                  key: ValueKey<bool>(_balanceVisible),
+                  style: theme.textTheme.headlineLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 32,
+                    color: Colors.white,
                   ),
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: () =>
+                    setState(() => _balanceVisible = !_balanceVisible),
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(
+                    _balanceVisible
+                        ? Icons.visibility_rounded
+                        : Icons.visibility_off_rounded,
+                    color: Colors.white.withValues(alpha: 0.80),
+                    size: 18,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                balanceInfo.mainBalanceExpiry,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: Colors.white.withValues(alpha: 0.76),
+                ),
+              ),
+              if (balanceInfo.emergencyBalanceBdt > 0)
+                Text(
+                  'Due: Tk ${balanceInfo.emergencyBalanceBdt.toStringAsFixed(0)}',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.gpOrangeAccent,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: WalletPillAction(
+                  label: 'Top Up',
+                  icon: Icons.add_rounded,
+                  onTap: widget.onRechargeClick,
+                  containerColor: AppColors.gpOrangeAccent,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: WalletPillAction(
+                  label: 'Gift',
+                  icon: Icons.card_giftcard_rounded,
+                  onTap: widget.onGiftClick,
+                  containerColor: Colors.white.withValues(alpha: 0.14),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: WalletPillAction(
+                  label: 'Share',
+                  icon: Icons.swap_horiz_rounded,
+                  onTap: widget.onShareClick,
+                  containerColor: Colors.white.withValues(alpha: 0.14),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -755,14 +709,14 @@ class _EmvChipPainter extends CustomPainter {
       Paint()
         ..shader = const LinearGradient(
           colors: [
-            Color(0xFFFFDF8E),
+            Color(0xFFE7CA86),
             AppColors.walletGoldAccent,
-            Color(0xFFC98212),
+            Color(0xFFA77A38),
           ],
         ).createShader(rect),
     );
     final linePaint = Paint()
-      ..color = const Color(0xFF7D4E00).withValues(alpha: 0.45)
+      ..color = const Color(0xFF5D4217).withValues(alpha: 0.42)
       ..strokeWidth = 1.0;
     canvas.drawLine(
       Offset(0, size.height * 0.5),
@@ -801,13 +755,12 @@ class _ProfileSetupBanner extends StatelessWidget {
     ].where((v) => v).length;
     final progressTarget = (completedSteps / 4.0).clamp(0.25, 1.0);
     final percent = (progressTarget * 100).round();
-    final accent = user.profileCompleted
-        ? AppColors.gpGreenAccent
-        : AppColors.walletBlueElectric;
+    final accent =
+        user.profileCompleted ? AppColors.gpGreenAccent : scheme.primary;
 
     return WalletSurfaceCard(
       onTap: onSetupClick,
-      borderColor: accent.withValues(alpha: 0.35),
+      borderColor: accent.withValues(alpha: 0.28),
       padding: const EdgeInsets.all(14),
       child: Column(
         children: [
@@ -849,7 +802,7 @@ class _ProfileSetupBanner extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(10),
-                  color: accent.withValues(alpha: 0.14),
+                  color: accent.withValues(alpha: 0.12),
                 ),
                 child: Text(
                   user.profileCompleted ? 'Edit' : 'Setup',
@@ -864,13 +817,13 @@ class _ProfileSetupBanner extends StatelessWidget {
           const SizedBox(height: 10),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0.0, end: progressTarget),
-            duration: const Duration(milliseconds: 600),
+            duration: const Duration(milliseconds: 500),
             builder: (context, val, _) {
               return ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
                   value: val,
-                  minHeight: 6,
+                  minHeight: 5,
                   color: accent,
                   backgroundColor: accent.withValues(alpha: 0.14),
                 ),
@@ -996,34 +949,30 @@ class _UsageMetricCard extends StatelessWidget {
           const SizedBox(height: 10),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0.0, end: progress),
-            duration: const Duration(milliseconds: 800),
+            duration: const Duration(milliseconds: 700),
             builder: (context, animatedProgress, _) {
               return SizedBox(
-                width: 68,
-                height: 68,
+                width: 66,
+                height: 66,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     CustomPaint(
-                      size: const Size(68, 68),
+                      size: const Size(66, 66),
                       painter: _GaugeTrackPainter(
                         color: progressColor,
                         progress: animatedProgress,
                       ),
                     ),
                     Container(
-                      width: 38,
-                      height: 38,
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: progressColor.withValues(alpha: 0.14),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.65),
-                          width: 0.8,
-                        ),
+                        color: progressColor.withValues(alpha: 0.12),
                       ),
                       alignment: Alignment.center,
-                      child: Icon(icon, color: progressColor, size: 20),
+                      child: Icon(icon, color: progressColor, size: 18),
                     ),
                   ],
                 ),
@@ -1076,19 +1025,11 @@ class _GaugeTrackPainter extends CustomPainter {
 
     canvas.drawCircle(
       center,
-      size.shortestSide * 0.48,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [color.withValues(alpha: 0.14), Colors.transparent],
-        ).createShader(Rect.fromCircle(center: center, radius: radius)),
-    );
-    canvas.drawCircle(
-      center,
       radius,
       Paint()
         ..color = color.withValues(alpha: 0.14)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 6.5,
+        ..strokeWidth = 6.0,
     );
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
@@ -1099,7 +1040,7 @@ class _GaugeTrackPainter extends CustomPainter {
         ..color = color
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
-        ..strokeWidth = 6.5,
+        ..strokeWidth = 6.0,
     );
   }
 
@@ -1200,7 +1141,7 @@ class _QuickServices extends StatelessWidget {
             crossAxisCount: 4,
             crossAxisSpacing: 10,
             mainAxisSpacing: 10,
-            mainAxisExtent: 106,
+            mainAxisExtent: 104,
           ),
           itemBuilder: (context, index) {
             final action = display[index];
@@ -1276,10 +1217,11 @@ class _QuickServiceTileState extends State<_QuickServiceTile> {
     }
   }
 
+  // Comfortable, less-saturated natural icon tints
   Color _tintFor(String actionId) {
     switch (actionId.toLowerCase()) {
       case 'flexiplan':
-        return AppColors.walletBlueElectric;
+        return AppColors.gpCyanPrimary;
       case 'gift':
         return AppColors.gpOrangeAccent;
       case 'transfer':
@@ -1289,19 +1231,19 @@ class _QuickServiceTileState extends State<_QuickServiceTile> {
       case 'offers':
         return AppColors.walletPurpleAccent;
       case 'minute':
-        return const Color(0xFF0EA5E9);
+        return AppColors.softSlateTint;
       case 'points':
         return AppColors.walletGoldAccent;
       case 'emergency':
-        return const Color(0xFFEF4444);
+        return AppColors.softRoseTint;
       case 'history':
-        return const Color(0xFF6366F1);
+        return AppColors.walletPurpleAccent;
       case 'services':
-        return const Color(0xFF14B8A6);
+        return AppColors.gpCyanPrimary;
       case 'bills':
-        return const Color(0xFF10B981);
+        return AppColors.gpGreenAccent;
       case 'roaming':
-        return const Color(0xFF3B82F6);
+        return AppColors.softSlateTint;
       default:
         return AppColors.gpCyanPrimary;
     }
@@ -1320,24 +1262,17 @@ class _QuickServiceTileState extends State<_QuickServiceTile> {
       onTapCancel: () => setState(() => _pressed = false),
       onTap: widget.onTap,
       child: AnimatedScale(
-        scale: _pressed ? 0.93 : 1.0,
+        scale: _pressed ? 0.94 : 1.0,
         duration: const Duration(milliseconds: 140),
-        curve: Curves.easeOutBack,
+        curve: Curves.easeOutCubic,
         child: Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
             color: scheme.surface,
             border: Border.all(
-              color: tint.withValues(alpha: 0.25),
+              color: scheme.outlineVariant.withValues(alpha: 0.65),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
           ),
           child: Stack(
             children: [
@@ -1345,12 +1280,12 @@ class _QuickServiceTileState extends State<_QuickServiceTile> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    WalletIconBadge(icon: icon, tint: tint, size: 42),
+                    WalletIconBadge(icon: icon, tint: tint, size: 40),
                     const SizedBox(height: 6),
                     Text(
                       widget.action.title,
                       style: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         fontSize: 10.5,
                       ),
                       textAlign: TextAlign.center,
@@ -1370,15 +1305,15 @@ class _QuickServiceTileState extends State<_QuickServiceTile> {
                       vertical: 1,
                     ),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      color: tint,
+                      borderRadius: BorderRadius.circular(7),
+                      color: tint.withValues(alpha: 0.85),
                     ),
                     child: Text(
                       widget.action.badgeText!,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 8.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
@@ -1409,7 +1344,7 @@ class _MyGpAiAgentFabState extends State<_MyGpAiAgentFab>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3600),
+      duration: const Duration(milliseconds: 4000),
     )..repeat();
   }
 
@@ -1427,73 +1362,64 @@ class _MyGpAiAgentFabState extends State<_MyGpAiAgentFab>
       animation: _controller,
       builder: (context, child) {
         final phase = _controller.value * 2 * math.pi;
-        final floatY = math.sin(phase) * 3.5;
-        final pulse = 0.97 + 0.04 * (0.5 + 0.5 * math.sin(phase * 1.5));
-        return Transform.translate(
-          offset: Offset(0, floatY),
-          child: Transform.scale(
-            scale: pulse,
-            child: GestureDetector(
-              onTap: widget.onTap,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
+        return GestureDetector(
+          onTap: widget.onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 15,
+              vertical: 11,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(
+                colors: [
+                  AppColors.walletNavyDeep,
+                  AppColors.walletNavyMid,
+                  AppColors.walletBlueElectric,
+                ],
+              ),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.28),
+                width: 1.0,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.22),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  gradient: const LinearGradient(
-                    colors: [
-                      AppColors.walletNavyDeep,
-                      AppColors.walletPurpleAccent,
-                      AppColors.walletBlueElectric,
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      CustomPaint(
+                        size: const Size(24, 24),
+                        painter: _FabOrbitPainter(phase: phase),
+                      ),
+                      const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: Colors.white,
+                        size: 14,
+                      ),
                     ],
                   ),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.72),
-                    width: 1.4,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Ask AI',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.walletPurpleAccent
-                          .withValues(alpha: 0.35),
-                      blurRadius: 14,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 26,
-                      height: 26,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          CustomPaint(
-                            size: const Size(26, 26),
-                            painter: _FabOrbitPainter(phase: phase),
-                          ),
-                          const Icon(
-                            Icons.auto_awesome_rounded,
-                            color: Colors.white,
-                            size: 15,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Ask AI',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              ],
             ),
           ),
         );
@@ -1515,15 +1441,15 @@ class _FabOrbitPainter extends CustomPainter {
       center,
       radius,
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.35)
+        ..color = Colors.white.withValues(alpha: 0.30)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
+        ..strokeWidth = 1.1,
     );
     final dotX = center.dx + math.cos(phase) * radius;
     final dotY = center.dy + math.sin(phase) * radius;
     canvas.drawCircle(
       Offset(dotX, dotY),
-      2.8,
+      2.5,
       Paint()..color = AppColors.gpGreenAccent,
     );
   }
@@ -1575,9 +1501,9 @@ class _FlashDealBannerState extends State<_FlashDealBanner> {
     return WalletGradientCard(
       onTap: widget.onGrabDealClick,
       colors: const [
-        AppColors.walletNavyDeep,
-        AppColors.walletPurpleAccent,
-        AppColors.gpOrangeAccent,
+        Color(0xFF28262B),
+        Color(0xFF3E3538),
+        Color(0xFF5C4540),
       ],
       child: Column(
         children: [
@@ -1590,8 +1516,8 @@ class _FlashDealBannerState extends State<_FlashDealBanner> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(8),
+                  color: Colors.white.withValues(alpha: 0.16),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1599,7 +1525,7 @@ class _FlashDealBannerState extends State<_FlashDealBanner> {
                     const Icon(
                       Icons.bolt_rounded,
                       color: AppColors.walletGoldAccent,
-                      size: 15,
+                      size: 14,
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -1615,8 +1541,8 @@ class _FlashDealBannerState extends State<_FlashDealBanner> {
               Text(
                 'Ends $hrs:$mins:$secs',
                 style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white.withValues(alpha: 0.9),
                 ),
               ),
             ],
@@ -1631,14 +1557,14 @@ class _FlashDealBannerState extends State<_FlashDealBanner> {
                     Text(
                       '50 GB Flash Deal Pack',
                       style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: Colors.white,
                       ),
                     ),
                     Text(
                       '15 Days Validity  |  Now Tk 299 (Reg Tk 499)',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.88),
+                        color: Colors.white.withValues(alpha: 0.82),
                       ),
                     ),
                   ],
@@ -1649,9 +1575,9 @@ class _FlashDealBannerState extends State<_FlashDealBanner> {
                 onPressed: widget.onGrabDealClick,
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.white,
-                  foregroundColor: AppColors.walletNavyDeep,
+                  foregroundColor: const Color(0xFF1D1D1F),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
                 child: const Text(
@@ -1679,15 +1605,11 @@ class _PromoOffersCarousel extends StatelessWidget {
   final VoidCallback onSeeAllClick;
 
   static const _palettes = [
-    [
-      AppColors.walletNavyDeep,
-      AppColors.walletNavyMid,
-      AppColors.walletBlueElectric,
-    ],
-    [Color(0xFF0A3D62), Color(0xFF0088FF)],
-    [Color(0xFF1B1464), Color(0xFF6C5CE7)],
-    [Color(0xFF0D3B36), Color(0xFF00A884)],
-    [Color(0xFF4A1942), Color(0xFFFF6B4A)],
+    [Color(0xFF1A2422), Color(0xFF2E4743)],
+    [Color(0xFF23252A), Color(0xFF3E4652)],
+    [Color(0xFF282430), Color(0xFF47415A)],
+    [Color(0xFF1D2E27), Color(0xFF35594A)],
+    [Color(0xFF332624), Color(0xFF5D433C)],
   ];
 
   @override
@@ -1725,7 +1647,7 @@ class _PromoOffersCarousel extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         SizedBox(
-          height: 148,
+          height: 146,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1753,7 +1675,7 @@ class _PromoOffersCarousel extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(8),
-                              color: Colors.white.withValues(alpha: 0.22),
+                              color: Colors.white.withValues(alpha: 0.16),
                             ),
                             child: Text(
                               offer.discountTag,
@@ -1765,7 +1687,7 @@ class _PromoOffersCarousel extends StatelessWidget {
                           ),
                           Icon(
                             Icons.arrow_forward_rounded,
-                            color: Colors.white.withValues(alpha: 0.85),
+                            color: Colors.white.withValues(alpha: 0.80),
                             size: 16,
                           ),
                         ],
@@ -1784,7 +1706,7 @@ class _PromoOffersCarousel extends StatelessWidget {
                       Text(
                         offer.description,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.85),
+                          color: Colors.white.withValues(alpha: 0.82),
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -1824,7 +1746,7 @@ class _DailyBonusAndRewardsCard extends StatelessWidget {
           Icons.check_circle_rounded,
           color: AppColors.gpGreenAccent,
         ),
-        title: const Text('Daily Wallet Bonus'),
+        title: const Text('Daily Bonus'),
         content: Text(msg),
         actions: [
           TextButton(
@@ -1933,11 +1855,11 @@ class _LifestyleSpotlightSection extends StatelessWidget {
   final VoidCallback onOpenHubClick;
 
   static const _colors = [
-    AppColors.walletBlueElectric,
+    AppColors.gpCyanPrimary,
     AppColors.gpOrangeAccent,
     AppColors.gpGreenAccent,
     AppColors.walletPurpleAccent,
-    AppColors.walletSkyAccent,
+    AppColors.softSlateTint,
   ];
 
   @override
@@ -1989,7 +1911,7 @@ class _LifestyleSpotlightSection extends StatelessWidget {
                 width: 172,
                 child: WalletSurfaceCard(
                   onTap: onOpenHubClick,
-                  borderColor: color.withValues(alpha: 0.3),
+                  borderColor: color.withValues(alpha: 0.25),
                   padding: const EdgeInsets.all(14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -2000,7 +1922,7 @@ class _LifestyleSpotlightSection extends StatelessWidget {
                           WalletIconBadge(
                             icon: Icons.explore_rounded,
                             tint: color,
-                            size: 40,
+                            size: 38,
                           ),
                           if (item.badgeText != null)
                             Container(
@@ -2009,8 +1931,8 @@ class _LifestyleSpotlightSection extends StatelessWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(8),
-                                color: color,
+                                borderRadius: BorderRadius.circular(7),
+                                color: color.withValues(alpha: 0.85),
                               ),
                               child: Text(
                                 item.badgeText!,
@@ -2272,8 +2194,8 @@ class _FeaturedPacksSection extends StatelessWidget {
                       Text(
                         'Tk ${pack.priceBdt.toStringAsFixed(0)}',
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.gpCyanPrimary,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.primary,
                         ),
                       ),
                       if (pack.originalPriceBdt != null)
@@ -2315,7 +2237,7 @@ class _ReferAndEarnCard extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         title: const Text('Refer a Friend'),
         content: const Text(
-          'Share referral code MYGP-ARAFAT with any friend. When they join MyGP Wallet, both of you receive 500 MB bonus data!',
+          'Share referral code MYGP-ARAFAT with any friend. When they join myGP, both of you receive 500 MB bonus data!',
         ),
         actions: [
           TextButton(
@@ -2340,14 +2262,14 @@ class _ReferAndEarnCard extends StatelessWidget {
     final scheme = theme.colorScheme;
 
     return WalletSurfaceCard(
-      borderColor: AppColors.gpCyanPrimary.withValues(alpha: 0.35),
+      borderColor: scheme.outlineVariant.withValues(alpha: 0.7),
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
           const WalletIconBadge(
             icon: Icons.share_rounded,
             tint: AppColors.walletPurpleAccent,
-            size: 44,
+            size: 42,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -2376,7 +2298,7 @@ class _ReferAndEarnCard extends StatelessWidget {
               'Invite',
               style: theme.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.bold,
-                color: AppColors.gpCyanPrimary,
+                color: scheme.primary,
               ),
             ),
           ),
@@ -2397,57 +2319,79 @@ class _MyGpBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     const items = [
-      (label: 'Home', icon: Icons.home_rounded),
-      (label: 'Offers', icon: Icons.local_offer_rounded),
-      (label: 'Flexiplan', icon: Icons.tune_rounded),
-      (label: 'Lifestyle', icon: Icons.explore_rounded),
-      (label: 'Menu', icon: Icons.menu_rounded),
+      (
+        label: 'Home',
+        icon: Icons.home_outlined,
+        activeIcon: Icons.home_rounded,
+      ),
+      (
+        label: 'Offers',
+        icon: Icons.local_offer_outlined,
+        activeIcon: Icons.local_offer_rounded,
+      ),
+      (
+        label: 'Flexiplan',
+        icon: Icons.tune_rounded,
+        activeIcon: Icons.tune_rounded,
+      ),
     ];
+
+    final activeIndex = selectedTab.clamp(0, items.length - 1);
 
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        color: scheme.surface.withValues(alpha: isDark ? 0.96 : 0.98),
+        borderRadius: BorderRadius.zero,
         border: Border(
           top: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.55),
-            width: 0.8,
+            color: scheme.outlineVariant.withValues(alpha: isDark ? 0.75 : 0.8),
+            width: 0.6,
           ),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 12,
-            offset: const Offset(0, -3),
-          ),
-        ],
       ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        child: NavigationBar(
-          selectedIndex: selectedTab.clamp(0, items.length - 1),
-          onDestinationSelected: onTabSelected,
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          indicatorColor: scheme.primaryContainer,
-          destinations: List.generate(items.length, (i) {
-            final item = items[i];
-            final selected = selectedTab == i;
-            return NavigationDestination(
-              icon: AnimatedScale(
-                scale: selected ? 1.15 : 1.0,
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOutBack,
-                child: Icon(
-                  item.icon,
-                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 60,
+          child: Row(
+            children: List.generate(items.length, (i) {
+              final item = items[i];
+              final selected = activeIndex == i;
+              final tint = selected ? scheme.primary : scheme.onSurfaceVariant;
+
+              return Expanded(
+                child: InkWell(
+                  onTap: () => onTabSelected(i),
+                  splashColor: Colors.transparent,
+                  highlightColor: scheme.primary.withValues(alpha: 0.06),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        selected ? item.activeIcon : item.icon,
+                        size: 22,
+                        color: tint,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.label,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 11,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                          color: tint,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              label: item.label,
-            );
-          }),
+              );
+            }),
+          ),
         ),
       ),
     );

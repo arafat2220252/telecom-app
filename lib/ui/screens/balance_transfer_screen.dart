@@ -83,7 +83,7 @@ class _BalanceTransferScreenState extends State<BalanceTransferScreen> {
         children: [
           WalletTopBar(
             title: 'Balance Share',
-            subtitle: 'Peer-to-peer wallet transfer',
+            subtitle: 'Peer-to-peer balance transfer',
             onBack: widget.onBack,
           ),
           Expanded(
@@ -214,11 +214,11 @@ class _BalanceTransferScreenState extends State<BalanceTransferScreen> {
                                 label: Text(
                                   'Tk $amt',
                                   style: TextStyle(
-                                    color: selected ? Colors.white : null,
+                                    color: selected ? scheme.onPrimary : null,
                                   ),
                                 ),
                                 selected: selected,
-                                selectedColor: AppColors.walletNavyDeep,
+                                selectedColor: scheme.primary,
                                 onSelected: (_) => setState(
                                   () => _amountController.text = amt.toString(),
                                 ),

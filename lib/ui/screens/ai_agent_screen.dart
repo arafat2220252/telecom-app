@@ -80,11 +80,11 @@ class _AiAgentScreenState extends State<AiAgentScreen>
       AiChatMessage(
         id: 'welcome',
         text:
-            'Hi $firstName! I am your MyGP AI Agent. Ask me about your wallet balance, best 5G data deals, sending gifts, GP Points, or profile setup.',
+            'Hi $firstName! I am your myGP AI Agent. Ask me about your balance, best 5G data deals, sending gifts, GP Points, or profile setup.',
         isUser: false,
         actionLabel: !widget.state.user.profileCompleted
             ? 'Complete Profile (+100 pts)'
-            : 'Top Up Wallet',
+            : 'Top Up Balance',
         actionType: !widget.state.user.profileCompleted
             ? AiQuickActionType.profileSetup
             : AiQuickActionType.recharge,
@@ -154,7 +154,7 @@ class _AiAgentScreenState extends State<AiAgentScreen>
         text:
             'Your main balance is Tk ${bal.mainBalanceBdt.toStringAsFixed(2)} (${bal.mainBalanceExpiry}). You have ${(bal.internetVolumeMb / 1024.0).toStringAsFixed(1)} GB data, ${bal.minutesRemaining} voice mins, and ${bal.smsRemaining} SMS left. Emergency due is Tk ${bal.emergencyBalanceBdt.toStringAsFixed(0)}.',
         isUser: false,
-        actionLabel: 'Top Up Wallet',
+        actionLabel: 'Top Up Balance',
         actionType: AiQuickActionType.recharge,
       );
     }
@@ -235,7 +235,7 @@ class _AiAgentScreenState extends State<AiAgentScreen>
     return AiChatMessage(
       id: id,
       text:
-          "I checked your wallet (Tk ${bal.mainBalanceBdt.toStringAsFixed(2)}, ${(bal.internetVolumeMb / 1024.0).toStringAsFixed(1)} GB left). Try asking about '5G data deal', 'gift pack', 'GP Points', or 'profile setup'.",
+          "I checked your account (Tk ${bal.mainBalanceBdt.toStringAsFixed(2)}, ${(bal.internetVolumeMb / 1024.0).toStringAsFixed(1)} GB left). Try asking about '5G data deal', 'gift pack', 'GP Points', or 'profile setup'.",
       isUser: false,
       actionLabel: 'Explore Flexiplan',
       actionType: AiQuickActionType.flexiplan,
@@ -251,8 +251,8 @@ class _AiAgentScreenState extends State<AiAgentScreen>
       body: Column(
         children: [
           WalletTopBar(
-            title: 'MyGP AI Agent',
-            subtitle: 'Smart 24/7 wallet & plan assistant',
+            title: 'myGP AI Agent',
+            subtitle: 'Smart 24/7 plan & account assistant',
             onBack: widget.onBack,
           ),
           Padding(
@@ -260,7 +260,7 @@ class _AiAgentScreenState extends State<AiAgentScreen>
             child: WalletGradientCard(
               colors: const [
                 AppColors.walletNavyDeep,
-                AppColors.walletPurpleAccent,
+                AppColors.walletNavyMid,
                 AppColors.walletBlueElectric,
               ],
               child: Row(

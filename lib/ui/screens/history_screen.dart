@@ -34,7 +34,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       body: Column(
         children: [
           WalletTopBar(
-            title: 'Wallet Activity',
+            title: 'myGP Activity',
             subtitle: '${widget.transactions.length} recorded transactions',
             onBack: widget.onBack,
           ),
@@ -137,13 +137,14 @@ class _HistoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return ChoiceChip(
       label: Text(
         label,
-        style: TextStyle(color: selected ? Colors.white : null),
+        style: TextStyle(color: selected ? scheme.onPrimary : null),
       ),
       selected: selected,
-      selectedColor: AppColors.walletNavyDeep,
+      selectedColor: scheme.primary,
       onSelected: (_) => onSelected(),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     );

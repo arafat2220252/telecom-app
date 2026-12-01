@@ -53,7 +53,7 @@ class GpPointsScreen extends StatelessWidget {
         children: [
           WalletTopBar(
             title: 'GP Points',
-            subtitle: 'Loyalty wallet & star rewards',
+            subtitle: 'Loyalty & star rewards',
             onBack: onBack,
           ),
           Expanded(

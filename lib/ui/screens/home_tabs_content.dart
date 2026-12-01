@@ -55,7 +55,7 @@ class _OffersTabContentState extends State<OffersTabContent> {
           ),
         ),
         Text(
-          'Buy with wallet balance or gift to a friend',
+          'Buy with main balance or gift to a friend',
           style: theme.textTheme.bodySmall?.copyWith(
             color: scheme.onSurfaceVariant,
           ),
@@ -67,7 +67,7 @@ class _OffersTabContentState extends State<OffersTabContent> {
             hintText: 'Search GB, minutes, validity...',
             prefixIcon: const Icon(Icons.search_rounded),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
             ),
           ),
         ),
@@ -147,7 +147,7 @@ class _OffersTabContentState extends State<OffersTabContent> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(8),
                             color: AppColors.gpOrangeAccent,
                           ),
                           child: Text(
@@ -257,8 +257,8 @@ class _OffersTabContentState extends State<OffersTabContent> {
                       Text(
                         'Tk ${pack.priceBdt.toStringAsFixed(0)}',
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.gpCyanPrimary,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.primary,
                         ),
                       ),
                       const SizedBox(width: 4),
@@ -277,7 +277,7 @@ class _OffersTabContentState extends State<OffersTabContent> {
             ),
           );
         }),
-        const SizedBox(height: 84),
+        const SizedBox(height: 24),
       ],
     );
   }
@@ -296,18 +296,59 @@ class _OfferFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return ChoiceChip(
       label: Text(
         label,
         style: TextStyle(
-          fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-          color: selected ? Colors.white : null,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          color: selected ? scheme.onPrimary : null,
         ),
       ),
       selected: selected,
-      selectedColor: AppColors.walletNavyDeep,
+      selectedColor: scheme.primary,
       onSelected: (_) => onSelected(),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    );
+  }
+}
+
+class LifestyleScreen extends StatelessWidget {
+  const LifestyleScreen({
+    super.key,
+    required this.lifestyleItems,
+    required this.dailySpinClaimed,
+    required this.onClaimDailySpin,
+    required this.onToggleLifestyle,
+    required this.onBack,
+  });
+
+  final List<LifestyleItem> lifestyleItems;
+  final bool dailySpinClaimed;
+  final ActionResult Function() onClaimDailySpin;
+  final ValueChanged<String> onToggleLifestyle;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Column(
+        children: [
+          WalletTopBar(
+            title: 'Lifestyle & Services',
+            subtitle: 'Streaming, bills & daily rewards',
+            onBack: onBack,
+          ),
+          Expanded(
+            child: LifestyleTabContent(
+              lifestyleItems: lifestyleItems,
+              dailySpinClaimed: dailySpinClaimed,
+              onClaimDailySpin: onClaimDailySpin,
+              onToggleLifestyle: onToggleLifestyle,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -327,6 +368,7 @@ class LifestyleTabContent extends StatelessWidget {
   final ValueChanged<String> onToggleLifestyle;
 
   void _showLifestyleDialog(BuildContext context, LifestyleItem item) {
+    final scheme = Theme.of(context).colorScheme;
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -340,7 +382,7 @@ class LifestyleTabContent extends StatelessWidget {
             Text(
               'Category: ${item.category}  |  Plan: ${item.priceText}',
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppColors.gpCyanPrimary,
+                    color: scheme.primary,
                   ),
             ),
           ],
@@ -387,34 +429,21 @@ class LifestyleTabContent extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     const accents = [
-      AppColors.walletBlueElectric,
+      AppColors.gpCyanPrimary,
       AppColors.gpOrangeAccent,
       AppColors.gpGreenAccent,
       AppColors.walletPurpleAccent,
-      AppColors.gpCyanPrimary,
+      AppColors.softSlateTint,
     ];
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          'Lifestyle & Services',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        Text(
-          'Streaming, utility payments, sports and daily rewards',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 14),
         WalletGradientCard(
           colors: const [
             AppColors.walletNavyDeep,
             AppColors.walletNavyMid,
-            AppColors.walletPurpleAccent,
+            AppColors.walletBlueElectric,
           ],
           child: Row(
             children: [
@@ -423,7 +452,7 @@ class LifestyleTabContent extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'DAILY WALLET REWARD',
+                      'DAILY MYGP REWARD',
                       style: theme.textTheme.labelSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: Colors.white.withValues(alpha: 0.72),
@@ -461,7 +490,7 @@ class LifestyleTabContent extends StatelessWidget {
                   backgroundColor: AppColors.gpGreenAccent,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 icon: const Icon(Icons.casino_rounded, size: 18),
@@ -512,7 +541,7 @@ class LifestyleTabContent extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(8),
-                                  color: accent,
+                                  color: accent.withValues(alpha: 0.88),
                                 ),
                                 child: Text(
                                   item.badgeText!,
@@ -571,7 +600,7 @@ class LifestyleTabContent extends StatelessWidget {
             ),
           );
         }),
-        const SizedBox(height: 84),
+        const SizedBox(height: 24),
       ],
     );
   }
@@ -611,13 +640,13 @@ class MenuTabContent extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('MyGP Help & Support'),
+        title: const Text('myGP Help & Support'),
         content: const Text(
           'Helpline: Dial 121 (24/7)\n'
           'Balance Check: *566#\n'
           'Internet Balance: *121*1*4#\n'
           'Emergency Loan: *121*1*3#\n\n'
-          'Tip: Use Send a Gift Pack or Balance Share from the Menu tab anytime.',
+          'Tip: Use Send Gift or Balance Share from Quick Services anytime.',
         ),
         actions: [
           TextButton(
@@ -640,7 +669,7 @@ class MenuTabContent extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         Text(
-          'Wallet & Menu',
+          'myGP Menu',
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.bold,
           ),
@@ -695,7 +724,7 @@ class MenuTabContent extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                     color: AppColors.walletGoldAccent,
                   ),
                   child: Text(
@@ -750,7 +779,7 @@ class MenuTabContent extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         Text(
-          'Account & Wallet',
+          'Account & Balance',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.bold,
           ),
@@ -764,7 +793,7 @@ class MenuTabContent extends StatelessWidget {
                 iconTint: AppColors.gpOrangeAccent,
                 title: 'Mobile Recharge',
                 subtitle:
-                    'Wallet balance: Tk ${state.balanceInfo.mainBalanceBdt.toStringAsFixed(2)}',
+                    'Balance: Tk ${state.balanceInfo.mainBalanceBdt.toStringAsFixed(2)}',
                 onTap: onNavigateToRecharge,
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
@@ -853,7 +882,7 @@ class MenuTabContent extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 84),
+        const SizedBox(height: 24),
       ],
     );
   }

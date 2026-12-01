@@ -90,7 +90,7 @@ class _RechargeScreenState extends State<RechargeScreen> {
       body: Column(
         children: [
           WalletTopBar(
-            title: 'Top Up Wallet',
+            title: 'Top Up Balance',
             subtitle: 'Instant prepaid mobile recharge',
             onBack: widget.onBack,
           ),
@@ -106,7 +106,7 @@ class _RechargeScreenState extends State<RechargeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'CURRENT WALLET BALANCE',
+                            'CURRENT BALANCE',
                             style: theme.textTheme.labelSmall?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: Colors.white.withValues(alpha: 0.72),
@@ -188,11 +188,11 @@ class _RechargeScreenState extends State<RechargeScreen> {
                                 label: Text(
                                   'Tk $amt',
                                   style: TextStyle(
-                                    color: selected ? Colors.white : null,
+                                    color: selected ? scheme.onPrimary : null,
                                   ),
                                 ),
                                 selected: selected,
-                                selectedColor: AppColors.walletNavyDeep,
+                                selectedColor: scheme.primary,
                                 onSelected: (_) => setState(
                                   () => _amountController.text = amt.toString(),
                                 ),

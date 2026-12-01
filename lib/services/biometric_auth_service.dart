@@ -118,7 +118,7 @@ class LocalBiometricAuthService implements BiometricAuthService {
 
       final didAuthenticate = await _localAuth.authenticate(
         localizedReason:
-            'Verify with $method to unlock your MYGP digital wallet',
+            'Verify with $method to sign in to myGP',
         biometricOnly: false,
         sensitiveTransaction: true,
         persistAcrossBackgrounding: true,

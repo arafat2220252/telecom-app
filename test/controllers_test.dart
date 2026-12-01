@@ -78,6 +78,32 @@ void main() {
       expect(controller.state.user, isNotNull);
     });
 
+    test('signUp mode validates name and creates new user on verifyOtp',
+        () async {
+      controller.selectAuthMode(AuthEntryMode.signUp);
+      controller.onPhoneNumberChanged('01799887766');
+      await controller.sendOtp();
+
+      expect(controller.state.isOtpSent, isFalse);
+      expect(controller.state.errorMessage, isNotNull);
+
+      controller.onFullNameChanged('Nadia Rahman');
+      controller.onEmailChanged('nadia@mygp.com');
+      controller.onUserTypeChanged('Postpaid');
+      await controller.sendOtp();
+
+      expect(controller.state.isOtpSent, isTrue);
+
+      controller.onOtpCodeChanged('1234');
+      await controller.verifyOtp();
+
+      expect(controller.state.isLoggedIn, isTrue);
+      expect(controller.state.user?.name, 'Nadia Rahman');
+      expect(controller.state.user?.email, 'nadia@mygp.com');
+      expect(controller.state.user?.userType, 'Postpaid');
+      expect(controller.state.user?.profileCompleted, isTrue);
+    });
+
     test('checkBiometrics updates biometricCapability state', () async {
       final fake = _FakeBiometricAuthService();
       final bioController = LoginController(

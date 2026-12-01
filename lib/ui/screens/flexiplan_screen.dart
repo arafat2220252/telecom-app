@@ -32,7 +32,7 @@ class FlexiplanScreen extends StatelessWidget {
         children: [
           WalletTopBar(
             title: 'Flexiplan',
-            subtitle: 'Build your custom wallet bundle',
+            subtitle: 'Build your custom myGP bundle',
             onBack: onBack,
           ),
           Expanded(
@@ -206,7 +206,7 @@ class _FlexiplanContentState extends State<FlexiplanContent> {
                 ),
               ),
               Text(
-                'Wallet: Tk ${widget.mainBalanceBdt.toStringAsFixed(2)}  |  Save Tk $savings  |  +$earnedPoints GP Points',
+                'Balance: Tk ${widget.mainBalanceBdt.toStringAsFixed(2)}  |  Save Tk $savings  |  +$earnedPoints GP Points',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: Colors.white.withValues(alpha: 0.88),
                 ),
@@ -419,13 +419,14 @@ class _FlexiSelectorSection<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(icon, color: AppColors.gpCyanPrimary, size: 18),
+            Icon(icon, color: scheme.primary, size: 18),
             const SizedBox(width: 6),
             Text(
               title,
@@ -449,11 +450,11 @@ class _FlexiSelectorSection<T> extends StatelessWidget {
                     style: TextStyle(
                       fontWeight:
                           isSelected ? FontWeight.bold : FontWeight.normal,
-                      color: isSelected ? Colors.white : null,
+                      color: isSelected ? scheme.onPrimary : null,
                     ),
                   ),
                   selected: isSelected,
-                  selectedColor: AppColors.walletNavyDeep,
+                  selectedColor: scheme.primary,
                   onSelected: (_) => onSelect(opt),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),

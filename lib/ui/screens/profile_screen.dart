@@ -122,7 +122,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           WalletTopBar(
             title: 'Profile & Setup',
-            subtitle: 'Personalize wallet, SIM & F&F contacts',
+            subtitle: 'Personalize account, SIM & F&F contacts',
             onBack: widget.onBack,
           ),
           Expanded(
@@ -409,7 +409,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Smart Wallet Auto-Pay',
+                                  'Smart Auto-Pay',
                                   style: theme.textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.w600,
                                   ),

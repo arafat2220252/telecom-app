@@ -56,7 +56,7 @@ class PackDetailScreen extends StatelessWidget {
         children: [
           WalletTopBar(
             title: 'Pack Details',
-            subtitle: 'Review & activate with wallet',
+            subtitle: 'Review & activate with balance',
             onBack: onBack,
           ),
           Expanded(
@@ -153,7 +153,7 @@ class PackDetailScreen extends StatelessWidget {
                               value: item.category.name.toUpperCase(),
                             ),
                             _DetailRow(
-                              label: 'Wallet Balance',
+                              label: 'Available Balance',
                               value: 'Tk ${mainBalanceBdt.toStringAsFixed(2)}',
                             ),
                             const Divider(height: 20),

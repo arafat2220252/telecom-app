@@ -19,6 +19,7 @@ class WalletTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     return SafeArea(
       bottom: false,
@@ -27,37 +28,33 @@ class WalletTopBar extends StatelessWidget {
         child: Row(
           children: [
             _PressBounce(
-              pressedScale: 0.90,
+              pressedScale: 0.92,
               onTap: onBack,
               child: Container(
-                width: 44,
-                height: 44,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: scheme.surface,
                   border: Border.all(
-                    color: scheme.outlineVariant.withValues(alpha: 0.75),
-                    width: 1.2,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
+                    color: scheme.outlineVariant.withValues(
+                      alpha: isDark ? 0.9 : 0.75,
                     ),
-                  ],
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      scheme.primary.withValues(alpha: 0.08),
-                      scheme.surface,
-                    ],
+                    width: 1.0,
                   ),
+                  boxShadow: isDark
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                 ),
                 child: Icon(
-                  Icons.arrow_back_rounded,
-                  size: 20,
+                  Icons.arrow_back_ios_new_rounded,
+                  size: 17,
                   color: scheme.onSurface,
                 ),
               ),
@@ -71,7 +68,7 @@ class WalletTopBar extends StatelessWidget {
                   Text(
                     title,
                     style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -106,7 +103,7 @@ class WalletSurfaceCard extends StatelessWidget {
     this.onTap,
     this.borderColor,
     this.padding,
-    this.borderRadius = 22,
+    this.borderRadius = 20,
   });
 
   final Widget child;
@@ -117,9 +114,11 @@ class WalletSurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final resolvedBorder =
-        borderColor ?? scheme.outlineVariant.withValues(alpha: 0.6);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final resolvedBorder = borderColor ??
+        scheme.outlineVariant.withValues(alpha: isDark ? 0.75 : 0.65);
 
     final cardContent = Container(
       width: double.infinity,
@@ -127,13 +126,15 @@ class WalletSurfaceCard extends StatelessWidget {
         color: scheme.surface,
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(color: resolvedBorder, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(borderRadius),
@@ -144,7 +145,7 @@ class WalletSurfaceCard extends StatelessWidget {
     if (onTap == null) return cardContent;
 
     return _PressBounce(
-      pressedScale: 0.975,
+      pressedScale: 0.98,
       onTap: onTap,
       child: cardContent,
     );
@@ -182,7 +183,7 @@ class _WalletGradientCardState extends State<WalletGradientCard>
     super.initState();
     _shimmerController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 4200),
+      duration: const Duration(milliseconds: 5200),
     )..repeat();
   }
 
@@ -194,29 +195,33 @@ class _WalletGradientCardState extends State<WalletGradientCard>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     final card = Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: widget.colors,
         ),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.32),
-          width: 1.2,
+          color: Colors.white.withValues(alpha: isDark ? 0.16 : 0.24),
+          width: 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: widget.colors.last.withValues(alpha: 0.28),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: widget.colors.first.withValues(alpha: 0.16),
+                  blurRadius: 16,
+                  offset: const Offset(0, 8),
+                ),
+              ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
         child: Stack(
           children: [
             Positioned.fill(
@@ -241,7 +246,7 @@ class _WalletGradientCardState extends State<WalletGradientCard>
 
     if (widget.onTap == null) return card;
     return _PressBounce(
-      pressedScale: 0.98,
+      pressedScale: 0.985,
       onTap: widget.onTap,
       child: card,
     );
@@ -262,7 +267,7 @@ class _GradientCardDecorPainter extends CustomPainter {
         end: Alignment.bottomRight,
         colors: [
           Colors.transparent,
-          Colors.white.withValues(alpha: 0.08),
+          Colors.white.withValues(alpha: 0.05),
           Colors.transparent,
         ],
       ).createShader(
@@ -278,43 +283,17 @@ class _GradientCardDecorPainter extends CustomPainter {
     final glowPaint = Paint()
       ..shader = RadialGradient(
         colors: [
-          AppColors.walletSkyAccent.withValues(alpha: 0.24),
+          AppColors.walletSkyAccent.withValues(alpha: 0.18),
           Colors.transparent,
         ],
       ).createShader(Rect.fromCircle(center: glowCenter, radius: glowRadius));
     canvas.drawCircle(glowCenter, glowRadius, glowPaint);
 
     canvas.drawCircle(
-      Offset(size.width * 0.78, size.height * 0.95),
-      size.height * 0.48,
-      Paint()..color = Colors.white.withValues(alpha: 0.07),
+      Offset(size.width * 0.80, size.height * 0.95),
+      size.height * 0.45,
+      Paint()..color = Colors.white.withValues(alpha: 0.05),
     );
-
-    canvas.drawCircle(
-      Offset(size.width * 0.92, size.height * 0.18),
-      size.height * 0.56,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.10)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-
-    final ribbon = Path()
-      ..moveTo(size.width * 0.15, 0)
-      ..lineTo(size.width * 0.42, 0)
-      ..lineTo(size.width * 0.12, size.height)
-      ..lineTo(-size.width * 0.05, size.height)
-      ..close();
-    final ribbonPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          Colors.white.withValues(alpha: 0.09),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-    canvas.drawPath(ribbon, ribbonPaint);
   }
 
   @override
@@ -336,75 +315,36 @@ class WalletIconBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isLightTint = tint == Colors.white;
-    final corner = size * 0.34;
-    final bgTop =
-        isLightTint ? Colors.white.withValues(alpha: 0.30) : tint.withValues(alpha: 0.26);
-    final bgBottom =
-        isLightTint ? Colors.white.withValues(alpha: 0.10) : tint.withValues(alpha: 0.10);
+    final corner = size * 0.30;
+    final bgColor = isLightTint
+        ? Colors.white.withValues(alpha: 0.18)
+        : tint.withValues(alpha: isDark ? 0.16 : 0.11);
     final borderColor = isLightTint
-        ? Colors.white.withValues(alpha: 0.48)
-        : tint.withValues(alpha: 0.35);
+        ? Colors.white.withValues(alpha: 0.30)
+        : tint.withValues(alpha: isDark ? 0.28 : 0.18);
+    final iconColor = isLightTint
+        ? Colors.white
+        : Color.lerp(
+            tint,
+            isDark ? Colors.white : const Color(0xFF2B2E33),
+            isDark ? 0.18 : 0.10,
+          )!;
 
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(corner),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [bgTop, bgBottom],
-        ),
-        border: Border.all(color: borderColor, width: 1.1),
-        boxShadow: isLightTint
-            ? null
-            : [
-                BoxShadow(
-                  color: tint.withValues(alpha: 0.18),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
+        color: bgColor,
+        border: Border.all(color: borderColor, width: 1.0),
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned(
-            top: size * 0.06,
-            left: size * 0.08,
-            right: size * 0.08,
-            height: size * 0.44,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(size * 0.26),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.white.withValues(alpha: 0.38),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Transform.translate(
-            offset: const Offset(1, 1.5),
-            child: Icon(
-              icon,
-              size: size * 0.52,
-              color: isLightTint
-                  ? Colors.black.withValues(alpha: 0.22)
-                  : tint.withValues(alpha: 0.28),
-            ),
-          ),
-          Icon(
-            icon,
-            size: size * 0.52,
-            color: tint,
-          ),
-        ],
+      alignment: Alignment.center,
+      child: Icon(
+        icon,
+        size: size * 0.50,
+        color: iconColor,
       ),
     );
   }
@@ -428,26 +368,19 @@ class WalletPillAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = containerColor ?? Colors.white.withValues(alpha: 0.16);
+    final bg = containerColor ?? Colors.white.withValues(alpha: 0.15);
     return _PressBounce(
-      pressedScale: 0.94,
+      pressedScale: 0.95,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.35),
-            width: 1,
+            color: Colors.white.withValues(alpha: 0.22),
+            width: 0.9,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -459,7 +392,7 @@ class WalletPillAction extends StatelessWidget {
               child: Text(
                 label,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: contentColor,
                     ),
                 maxLines: 1,
@@ -502,7 +435,7 @@ class _PressBounceState extends State<_PressBounce> {
       child: AnimatedScale(
         scale: _pressed ? widget.pressedScale : 1.0,
         duration: const Duration(milliseconds: 140),
-        curve: Curves.easeOutBack,
+        curve: Curves.easeOutCubic,
         child: widget.child,
       ),
     );
