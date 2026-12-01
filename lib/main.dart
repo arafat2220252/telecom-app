@@ -4,6 +4,7 @@ import 'controllers/login_controller.dart';
 import 'models/models.dart';
 import 'services/biometric_auth_service.dart';
 import 'theme/app_theme.dart';
+import 'ui/components/dark_mode_starfall.dart';
 import 'ui/screens/ai_agent_screen.dart';
 import 'ui/screens/analytics_screen.dart';
 import 'ui/screens/balance_transfer_screen.dart';
@@ -113,9 +114,11 @@ class _MyGpAppState extends State<MyGpApp> {
   void _pushScreen(WidgetBuilder builder) {
     _navigatorKey.currentState?.push(
       MaterialPageRoute<void>(
-        builder: (context) => AnimatedBuilder(
-          animation: _homeController,
-          builder: (ctx, _) => builder(ctx),
+        builder: (context) => DarkModeStarfallBackdrop(
+          child: AnimatedBuilder(
+            animation: _homeController,
+            builder: (ctx, _) => builder(ctx),
+          ),
         ),
       ),
     );
@@ -398,55 +401,60 @@ class _MyGpAppState extends State<MyGpApp> {
       darkTheme: MyGpTheme.dark(),
       themeMode: _themeMode,
       navigatorKey: _navigatorKey,
-      home: AnimatedBuilder(
-        animation: Listenable.merge([_loginController, _homeController]),
-        builder: (context, _) {
-          final loginState = _loginController.state;
-          if (!loginState.isLoggedIn) {
-            return LoginScreen(
-              state: loginState,
-              onPhoneNumberChanged: _loginController.onPhoneNumberChanged,
-              onOtpCodeChanged: _loginController.onOtpCodeChanged,
-              onSendOtp: _loginController.sendOtp,
-              onVerifyOtp: _loginController.verifyOtp,
-              onEditPhoneNumber: _loginController.editPhoneNumber,
-              onBiometricAuth: _loginController.authenticateWithBiometric,
-              onLoginSuccess: _syncLoginUserToHome,
-            );
-          }
+      builder: (context, child) => DarkModeStarfallHost(
+        child: child ?? const SizedBox.shrink(),
+      ),
+      home: DarkModeStarfallBackdrop(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_loginController, _homeController]),
+          builder: (context, _) {
+            final loginState = _loginController.state;
+            if (!loginState.isLoggedIn) {
+              return LoginScreen(
+                state: loginState,
+                onPhoneNumberChanged: _loginController.onPhoneNumberChanged,
+                onOtpCodeChanged: _loginController.onOtpCodeChanged,
+                onSendOtp: _loginController.sendOtp,
+                onVerifyOtp: _loginController.verifyOtp,
+                onEditPhoneNumber: _loginController.editPhoneNumber,
+                onBiometricAuth: _loginController.authenticateWithBiometric,
+                onLoginSuccess: _syncLoginUserToHome,
+              );
+            }
 
-          return HomeScreen(
-            state: _homeController.state,
-            onActionClick: _handleQuickAction,
-            onTabSelected: _homeController.selectTab,
-            onToggleThemeMode: () => _toggleThemeMode(context),
-            onRefreshBalance: _homeController.refreshBalance,
-            onRechargeClick: _openRecharge,
-            onRechargeWithMethod: (method) =>
-                _openRecharge(initialMethod: method),
-            onPackClick: _openPackDetail,
-            onGiftPackClick: (id) => _openGiftPack(preselectedPackId: id),
-            onSelectOfferCategory: _homeController.selectOfferCategory,
-            onPurchaseFlexiplan: _homeController.purchaseFlexiplan,
-            onClaimDailySpin: _homeController.claimDailySpinBonus,
-            onToggleLifestyle: _homeController.toggleLifestyleSubscription,
-            onNavigateToAnalytics: _openAnalytics,
-            onNavigateToNetworkCare: _openNetworkCare,
-            onNavigateToRoamingEsim: _openRoamingEsim,
-            onNavigateToBillPay: _openBillPay,
-            onNavigateToLifestyle: _openLifestyle,
-            onNavigateToBalanceTransfer: _openBalanceTransfer,
-            onNavigateToFlexiplan: _openFlexiplan,
-            onNavigateToEmergency: _openEmergencyBalance,
-            onNavigateToGpPoints: _openGpPoints,
-            onNavigateToHistory: _openHistory,
-            onNavigateToVas: _openVasServices,
-            onNavigateToNotifications: _openNotifications,
-            onNavigateToProfile: _openProfile,
-            onNavigateToAiAgent: _openAiAgent,
-            onLogout: _handleLogout,
-          );
-        },
+            return HomeScreen(
+              state: _homeController.state,
+              onActionClick: _handleQuickAction,
+              onTabSelected: _homeController.selectTab,
+              onToggleThemeMode: () => _toggleThemeMode(context),
+              onRefreshBalance: _homeController.refreshBalance,
+              onRechargeClick: _openRecharge,
+              onRechargeWithMethod: (method) =>
+                  _openRecharge(initialMethod: method),
+              onPackClick: _openPackDetail,
+              onGiftPackClick: (id) => _openGiftPack(preselectedPackId: id),
+              onSelectOfferCategory: _homeController.selectOfferCategory,
+              onPurchaseFlexiplan: _homeController.purchaseFlexiplan,
+              onClaimDailySpin: _homeController.claimDailySpinBonus,
+              onToggleLifestyle: _homeController.toggleLifestyleSubscription,
+              onNavigateToAnalytics: _openAnalytics,
+              onNavigateToNetworkCare: _openNetworkCare,
+              onNavigateToRoamingEsim: _openRoamingEsim,
+              onNavigateToBillPay: _openBillPay,
+              onNavigateToLifestyle: _openLifestyle,
+              onNavigateToBalanceTransfer: _openBalanceTransfer,
+              onNavigateToFlexiplan: _openFlexiplan,
+              onNavigateToEmergency: _openEmergencyBalance,
+              onNavigateToGpPoints: _openGpPoints,
+              onNavigateToHistory: _openHistory,
+              onNavigateToVas: _openVasServices,
+              onNavigateToNotifications: _openNotifications,
+              onNavigateToProfile: _openProfile,
+              onNavigateToAiAgent: _openAiAgent,
+              onLogout: _handleLogout,
+            );
+          },
+        ),
       ),
     );
   }

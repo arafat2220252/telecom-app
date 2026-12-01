@@ -187,6 +187,7 @@ void main() {
     final initialBrightness =
         Theme.of(tester.element(toggleFinder)).brightness;
     expect(initialBrightness, Brightness.light);
+    expect(find.byKey(const Key('dark_mode_starfall_layer')), findsNothing);
 
     await tester.tap(toggleFinder);
     await tester.pump();
@@ -195,6 +196,21 @@ void main() {
     final toggledBrightness =
         Theme.of(tester.element(toggleFinder)).brightness;
     expect(toggledBrightness, Brightness.dark);
+    expect(find.byKey(const Key('dark_mode_starfall_layer')), findsOneWidget);
+    expect(
+      Theme.of(tester.element(find.byType(HomeScreen))).scaffoldBackgroundColor,
+      Colors.transparent,
+    );
+
+    // Pushed screen in dark mode also gets the starfall backdrop
+    await tester.tap(find.text('Menu'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('5G Speed Test & Network Care'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.byKey(const Key('dark_mode_starfall_layer')),
+      findsAtLeastNWidgets(1),
+    );
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
