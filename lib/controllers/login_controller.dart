@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../models/user.dart';
+import '../services/biometric_auth_service.dart';
 
 class LoginState {
   const LoginState({
@@ -10,6 +11,7 @@ class LoginState {
     this.errorMessage,
     this.isLoggedIn = false,
     this.user,
+    this.biometricCapability,
   });
 
   final String phoneNumber;
@@ -19,6 +21,7 @@ class LoginState {
   final String? errorMessage;
   final bool isLoggedIn;
   final User? user;
+  final BiometricCapability? biometricCapability;
 
   LoginState copyWith({
     String? phoneNumber,
@@ -30,6 +33,7 @@ class LoginState {
     bool? isLoggedIn,
     User? user,
     bool clearUser = false,
+    BiometricCapability? biometricCapability,
   }) {
     return LoginState(
       phoneNumber: phoneNumber ?? this.phoneNumber,
@@ -39,6 +43,7 @@ class LoginState {
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       isLoggedIn: isLoggedIn ?? this.isLoggedIn,
       user: clearUser ? null : (user ?? this.user),
+      biometricCapability: biometricCapability ?? this.biometricCapability,
     );
   }
 }
@@ -46,12 +51,21 @@ class LoginState {
 class LoginController extends ChangeNotifier {
   LoginController({
     this.stepDelay = const Duration(milliseconds: 800),
-  });
+    BiometricAuthService? biometricService,
+  }) : _biometricService = biometricService ?? LocalBiometricAuthService();
 
   final Duration stepDelay;
+  final BiometricAuthService _biometricService;
   LoginState _state = const LoginState();
 
   LoginState get state => _state;
+
+  Future<BiometricCapability> checkBiometrics() async {
+    final capability = await _biometricService.checkCapability();
+    _state = _state.copyWith(biometricCapability: capability);
+    notifyListeners();
+    return capability;
+  }
 
   void onPhoneNumberChanged(String newNumber) {
     final digits = newNumber.replaceAll(RegExp(r'[^0-9]'), '');
@@ -136,6 +150,43 @@ class LoginController extends ChangeNotifier {
     _state = _state.copyWith(phoneNumber: sanitized, clearError: true);
     notifyListeners();
     await sendOtp();
+  }
+
+  Future<BiometricAuthOutcome> authenticateWithBiometric(String method) async {
+    if (_state.isLoading) {
+      return const BiometricAuthOutcome(
+        status: BiometricAuthStatus.error,
+        message: 'Authentication is already in progress.',
+      );
+    }
+
+    _state = _state.copyWith(isLoading: true, clearError: true);
+    notifyListeners();
+
+    final outcome = await _biometricService.authenticate(method: method);
+    if (outcome.isAuthenticated) {
+      final phone = _state.phoneNumber.length == 11
+          ? _state.phoneNumber
+          : '01712345678';
+      final user = User(
+        phoneNumber: phone,
+        name: 'Arafat Hossain',
+        userType: 'Prepaid',
+        starStatus: 'Platinum Star',
+        gpPoints: 1250,
+      );
+      _state = _state.copyWith(
+        phoneNumber: phone,
+        isLoading: false,
+        isLoggedIn: true,
+        user: user,
+        clearError: true,
+      );
+    } else {
+      _state = _state.copyWith(isLoading: false);
+    }
+    notifyListeners();
+    return outcome;
   }
 
   void resetState() {

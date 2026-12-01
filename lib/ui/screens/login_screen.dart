@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../../controllers/login_controller.dart';
+import '../../services/biometric_auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../components/wallet_components.dart';
 
@@ -53,6 +54,7 @@ class LoginScreen extends StatefulWidget {
     required this.onVerifyOtp,
     required this.onQuickLogin,
     required this.onLoginSuccess,
+    this.onBiometricAuth,
   });
 
   final LoginState state;
@@ -62,6 +64,7 @@ class LoginScreen extends StatefulWidget {
   final VoidCallback onVerifyOtp;
   final ValueChanged<String> onQuickLogin;
   final VoidCallback onLoginSuccess;
+  final Future<BiometricAuthOutcome> Function(String method)? onBiometricAuth;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -147,6 +150,53 @@ class _LoginScreenState extends State<LoginScreen>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> _handleBiometricTap(String method) async {
+    final handler = widget.onBiometricAuth;
+    if (handler == null) {
+      _showMessage('Biometric authentication service is not configured.');
+      return;
+    }
+
+    final outcome = await handler(method);
+    if (!mounted) return;
+
+    if (outcome.isAuthenticated) {
+      _showMessage(outcome.message);
+      return;
+    }
+
+    if (outcome.status == BiometricAuthStatus.notEnrolled ||
+        outcome.status == BiometricAuthStatus.notAvailable) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          title: Text('$method Setup Required'),
+          content: Text(
+            '${outcome.message}\n\n'
+            'On an Android device or emulator, enroll Fingerprint or Screen Lock in '
+            'Settings > Security, then try again or use Quick Demo Unlock.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: const Text('OK'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogCtx).pop();
+                widget.onQuickLogin('01712345678');
+              },
+              child: const Text('Use Demo OTP'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    _showMessage(outcome.message);
   }
 
   @override
@@ -496,12 +546,9 @@ class _LoginScreenState extends State<LoginScreen>
                                   _masterController.value * 2 * math.pi;
                               return _BiometricAuthRow(
                                 phase: phase,
-                                onBiometricClick: (method) {
-                                  _showMessage(
-                                    '$method authentication successful',
-                                  );
-                                  widget.onQuickLogin('01700000000');
-                                },
+                                isBusy: uiState.isLoading,
+                                capability: uiState.biometricCapability,
+                                onBiometricClick: _handleBiometricTap,
                               );
                             },
                           ),
@@ -1918,16 +1965,27 @@ class _ButtonShimmerPainter extends CustomPainter {
 class _BiometricAuthRow extends StatelessWidget {
   const _BiometricAuthRow({
     required this.phase,
+    required this.isBusy,
+    required this.capability,
     required this.onBiometricClick,
   });
 
   final double phase;
+  final bool isBusy;
+  final BiometricCapability? capability;
   final ValueChanged<String> onBiometricClick;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final hasAny = capability?.hasAnyEnrolled ?? false;
+    final isSupported = capability?.isDeviceSupported ?? false;
+    final headerLabel = hasAny
+        ? '  Or 3D Biometric Unlock (Ready)  '
+        : isSupported
+            ? '  Or Biometric / Device Lock  '
+            : '  Or 3D Biometric Unlock  ';
 
     return Column(
       children: [
@@ -1939,7 +1997,7 @@ class _BiometricAuthRow extends StatelessWidget {
               ),
             ),
             Text(
-              '  Or 3D Biometric Unlock  ',
+              headerLabel,
               style: theme.textTheme.labelMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
@@ -1962,7 +2020,7 @@ class _BiometricAuthRow extends StatelessWidget {
                   ..setEntry(3, 2, 0.0012)
                   ..rotateY((math.sin(phase * 2) * 3) * math.pi / 180),
                 child: WalletSurfaceCard(
-                  onTap: () => onBiometricClick('Fingerprint'),
+                  onTap: isBusy ? null : () => onBiometricClick('Fingerprint'),
                   borderRadius: 18,
                   borderColor:
                       AppColors.walletBlueElectric.withValues(alpha: 0.28),
@@ -1998,7 +2056,7 @@ class _BiometricAuthRow extends StatelessWidget {
                   ..setEntry(3, 2, 0.0012)
                   ..rotateY((-math.sin(phase * 2) * 3) * math.pi / 180),
                 child: WalletSurfaceCard(
-                  onTap: () => onBiometricClick('Face ID'),
+                  onTap: isBusy ? null : () => onBiometricClick('Face ID'),
                   borderRadius: 18,
                   borderColor: AppColors.gpGreenAccent.withValues(alpha: 0.30),
                   padding: const EdgeInsets.symmetric(

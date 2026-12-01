@@ -1,17 +1,46 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:mygp/controllers/home_controller.dart';
 import 'package:mygp/main.dart';
+import 'package:mygp/services/biometric_auth_service.dart';
 import 'package:mygp/theme/app_theme.dart';
 import 'package:mygp/ui/screens/home_screen.dart';
+
+class _TestBiometricAuthService implements BiometricAuthService {
+  _TestBiometricAuthService({
+    required this.outcome,
+    this.capability = const BiometricCapability(
+      isDeviceSupported: true,
+      canCheckBiometrics: true,
+      enrolledTypes: <BiometricType>[BiometricType.fingerprint],
+    ),
+  });
+
+  final BiometricAuthOutcome outcome;
+  final BiometricCapability capability;
+
+  @override
+  Future<BiometricCapability> checkCapability() async => capability;
+
+  @override
+  Future<BiometricAuthOutcome> authenticate({required String method}) async =>
+      outcome;
+}
 
 void main() {
   testWidgets('Lock screen renders and quick demo unlock transitions to OTP',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      const MyGpApp(
+      MyGpApp(
         loginStepDelay: Duration.zero,
         homeAsyncDelay: Duration.zero,
+        biometricService: _TestBiometricAuthService(
+          outcome: const BiometricAuthOutcome(
+            status: BiometricAuthStatus.cancelled,
+            message: 'Cancelled',
+          ),
+        ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));
@@ -26,6 +55,63 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Verify & Unlock Wallet'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('Fingerprint unlock signs directly into HomeScreen',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MyGpApp(
+        loginStepDelay: Duration.zero,
+        homeAsyncDelay: Duration.zero,
+        biometricService: _TestBiometricAuthService(
+          outcome: const BiometricAuthOutcome(
+            status: BiometricAuthStatus.authenticated,
+            message: 'Fingerprint authentication successful',
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.ensureVisible(find.text('Fingerprint'));
+    await tester.tap(find.text('Fingerprint'));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('MYGP WALLET'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('Not-enrolled biometric shows setup guidance dialog',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MyGpApp(
+        loginStepDelay: Duration.zero,
+        homeAsyncDelay: Duration.zero,
+        biometricService: _TestBiometricAuthService(
+          capability: const BiometricCapability(
+            isDeviceSupported: false,
+            canCheckBiometrics: false,
+            enrolledTypes: <BiometricType>[],
+          ),
+          outcome: const BiometricAuthOutcome(
+            status: BiometricAuthStatus.notEnrolled,
+            message: 'No biometrics enrolled.',
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.ensureVisible(find.text('Face ID'));
+    await tester.tap(find.text('Face ID'));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Face ID Setup Required'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

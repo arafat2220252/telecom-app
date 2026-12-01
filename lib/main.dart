@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'controllers/home_controller.dart';
 import 'controllers/login_controller.dart';
 import 'models/models.dart';
+import 'services/biometric_auth_service.dart';
 import 'theme/app_theme.dart';
 import 'ui/screens/ai_agent_screen.dart';
 import 'ui/screens/balance_transfer_screen.dart';
@@ -27,10 +28,12 @@ class MyGpApp extends StatefulWidget {
     super.key,
     this.loginStepDelay = const Duration(milliseconds: 800),
     this.homeAsyncDelay = const Duration(milliseconds: 500),
+    this.biometricService,
   });
 
   final Duration loginStepDelay;
   final Duration homeAsyncDelay;
+  final BiometricAuthService? biometricService;
 
   @override
   State<MyGpApp> createState() => _MyGpAppState();
@@ -44,8 +47,12 @@ class _MyGpAppState extends State<MyGpApp> {
   @override
   void initState() {
     super.initState();
-    _loginController = LoginController(stepDelay: widget.loginStepDelay);
+    _loginController = LoginController(
+      stepDelay: widget.loginStepDelay,
+      biometricService: widget.biometricService,
+    );
     _homeController = HomeController(asyncDelay: widget.homeAsyncDelay);
+    _loginController.checkBiometrics();
   }
 
   @override
@@ -297,6 +304,7 @@ class _MyGpAppState extends State<MyGpApp> {
               onSendOtp: _loginController.sendOtp,
               onVerifyOtp: _loginController.verifyOtp,
               onQuickLogin: _loginController.quickLogin,
+              onBiometricAuth: _loginController.authenticateWithBiometric,
               onLoginSuccess: () {
                 final phone = _loginController.state.phoneNumber;
                 if (phone.length == 11) {

@@ -1,7 +1,32 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:mygp/controllers/home_controller.dart';
 import 'package:mygp/controllers/login_controller.dart';
 import 'package:mygp/models/transaction_item.dart';
+import 'package:mygp/services/biometric_auth_service.dart';
+
+class _FakeBiometricAuthService implements BiometricAuthService {
+  _FakeBiometricAuthService({
+    this.outcome = const BiometricAuthOutcome(
+      status: BiometricAuthStatus.authenticated,
+      message: 'Fingerprint authentication successful',
+    ),
+  });
+
+  final BiometricAuthOutcome outcome;
+
+  @override
+  Future<BiometricCapability> checkCapability() async =>
+      const BiometricCapability(
+        isDeviceSupported: true,
+        canCheckBiometrics: true,
+        enrolledTypes: <BiometricType>[BiometricType.fingerprint],
+      );
+
+  @override
+  Future<BiometricAuthOutcome> authenticate({required String method}) async =>
+      outcome;
+}
 
 void main() {
   group('LoginController', () {
@@ -51,6 +76,56 @@ void main() {
 
       expect(controller.state.isLoggedIn, isTrue);
       expect(controller.state.user, isNotNull);
+    });
+
+    test('checkBiometrics updates biometricCapability state', () async {
+      final fake = _FakeBiometricAuthService();
+      final bioController = LoginController(
+        stepDelay: Duration.zero,
+        biometricService: fake,
+      );
+      addTearDown(bioController.dispose);
+
+      final capability = await bioController.checkBiometrics();
+      expect(capability.hasFingerprint, isTrue);
+      expect(bioController.state.biometricCapability?.hasAnyEnrolled, isTrue);
+    });
+
+    test('authenticateWithBiometric logs user in when authenticated', () async {
+      final fake = _FakeBiometricAuthService();
+      final bioController = LoginController(
+        stepDelay: Duration.zero,
+        biometricService: fake,
+      );
+      addTearDown(bioController.dispose);
+
+      final outcome =
+          await bioController.authenticateWithBiometric('Fingerprint');
+
+      expect(outcome.isAuthenticated, isTrue);
+      expect(bioController.state.isLoggedIn, isTrue);
+      expect(bioController.state.user, isNotNull);
+    });
+
+    test('authenticateWithBiometric keeps user logged out when cancelled',
+        () async {
+      final fake = _FakeBiometricAuthService(
+        outcome: const BiometricAuthOutcome(
+          status: BiometricAuthStatus.cancelled,
+          message: 'Biometric authentication cancelled',
+        ),
+      );
+      final bioController = LoginController(
+        stepDelay: Duration.zero,
+        biometricService: fake,
+      );
+      addTearDown(bioController.dispose);
+
+      final outcome = await bioController.authenticateWithBiometric('Face ID');
+
+      expect(outcome.isAuthenticated, isFalse);
+      expect(bioController.state.isLoggedIn, isFalse);
+      expect(bioController.state.user, isNull);
     });
   });
 
