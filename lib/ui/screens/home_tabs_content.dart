@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../controllers/action_result.dart';
 import '../../controllers/home_controller.dart';
@@ -65,7 +66,7 @@ class _OffersTabContentState extends State<OffersTabContent> {
           onChanged: (v) => setState(() => _searchQuery = v),
           decoration: InputDecoration(
             hintText: 'Search GB, minutes, validity...',
-            prefixIcon: const Icon(Icons.search_rounded),
+            prefixIcon: const Icon(CupertinoIcons.search),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
             ),
@@ -146,8 +147,10 @@ class _OffersTabContentState extends State<OffersTabContent> {
                             horizontal: 8,
                             vertical: 3,
                           ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8),
+                          decoration: ShapeDecoration(
+                            shape: ContinuousRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                             color: AppColors.gpOrangeAccent,
                           ),
                           child: Text(
@@ -213,8 +216,10 @@ class _OffersTabContentState extends State<OffersTabContent> {
                                   horizontal: 8,
                                   vertical: 2,
                                 ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(8),
+                                decoration: ShapeDecoration(
+                                  shape: ContinuousRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
                                   color: scheme.primaryContainer,
                                 ),
                                 child: Text(
@@ -265,7 +270,7 @@ class _OffersTabContentState extends State<OffersTabContent> {
                       IconButton(
                         onPressed: () => widget.onGiftPackClick(pack.id),
                         icon: const Icon(
-                          Icons.card_giftcard_rounded,
+                          CupertinoIcons.gift,
                           color: AppColors.gpOrangeAccent,
                         ),
                         tooltip: 'Gift Pack',
@@ -277,7 +282,7 @@ class _OffersTabContentState extends State<OffersTabContent> {
             ),
           );
         }),
-        const SizedBox(height: 24),
+        const SizedBox(height: 84),
       ],
     );
   }
@@ -409,7 +414,7 @@ class LifestyleTabContent extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         icon: const Icon(
-          Icons.check_circle_rounded,
+          CupertinoIcons.checkmark_alt_circle_fill,
           color: AppColors.gpGreenAccent,
         ),
         title: const Text('Daily Check-in'),
@@ -435,10 +440,31 @@ class LifestyleTabContent extends StatelessWidget {
       AppColors.walletPurpleAccent,
       AppColors.softSlateTint,
     ];
+    const icons = [
+      CupertinoIcons.play_rectangle,
+      CupertinoIcons.film,
+      CupertinoIcons.bolt_circle,
+      CupertinoIcons.sportscourt,
+      CupertinoIcons.heart,
+      CupertinoIcons.moon_stars,
+    ];
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        Text(
+          'Lifestyle & Services',
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(
+          'Streaming, payments, sports and daily rewards',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 14),
         WalletGradientCard(
           colors: const [
             AppColors.walletNavyDeep,
@@ -489,11 +515,11 @@ class LifestyleTabContent extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.gpGreenAccent,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  shape: ContinuousRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
                   ),
                 ),
-                icon: const Icon(Icons.casino_rounded, size: 18),
+                icon: const Icon(CupertinoIcons.gift_fill, size: 17),
                 label: Text(dailySpinClaimed ? 'Claimed' : 'Claim'),
               ),
             ],
@@ -503,6 +529,7 @@ class LifestyleTabContent extends StatelessWidget {
         ...List.generate(lifestyleItems.length, (index) {
           final item = lifestyleItems[index];
           final accent = accents[index % accents.length];
+          final icon = icons[index % icons.length];
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: WalletSurfaceCard(
@@ -512,7 +539,7 @@ class LifestyleTabContent extends StatelessWidget {
               child: Row(
                 children: [
                   WalletIconBadge(
-                    icon: Icons.explore_rounded,
+                    icon: icon,
                     tint: accent,
                     size: 46,
                   ),
@@ -539,8 +566,10 @@ class LifestyleTabContent extends StatelessWidget {
                                   horizontal: 6,
                                   vertical: 1,
                                 ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(8),
+                                decoration: ShapeDecoration(
+                                  shape: ContinuousRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
                                   color: accent.withValues(alpha: 0.88),
                                 ),
                                 child: Text(
@@ -579,8 +608,10 @@ class LifestyleTabContent extends StatelessWidget {
                       horizontal: 10,
                       vertical: 6,
                     ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
+                    decoration: ShapeDecoration(
+                      shape: ContinuousRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
                       color: item.isSubscribed
                           ? AppColors.gpGreenAccent.withValues(alpha: 0.14)
                           : scheme.primaryContainer,
@@ -600,7 +631,7 @@ class LifestyleTabContent extends StatelessWidget {
             ),
           );
         }),
-        const SizedBox(height: 24),
+        const SizedBox(height: 84),
       ],
     );
   }
@@ -610,6 +641,10 @@ class MenuTabContent extends StatelessWidget {
   const MenuTabContent({
     super.key,
     required this.state,
+    required this.onNavigateToAnalytics,
+    required this.onNavigateToNetworkCare,
+    required this.onNavigateToRoamingEsim,
+    required this.onNavigateToBillPay,
     required this.onNavigateToGiftPack,
     required this.onNavigateToBalanceTransfer,
     required this.onNavigateToFlexiplan,
@@ -624,6 +659,10 @@ class MenuTabContent extends StatelessWidget {
   });
 
   final HomeState state;
+  final VoidCallback onNavigateToAnalytics;
+  final VoidCallback onNavigateToNetworkCare;
+  final VoidCallback onNavigateToRoamingEsim;
+  final VoidCallback onNavigateToBillPay;
   final VoidCallback onNavigateToGiftPack;
   final VoidCallback onNavigateToBalanceTransfer;
   final VoidCallback onNavigateToFlexiplan;
@@ -646,7 +685,7 @@ class MenuTabContent extends StatelessWidget {
           'Balance Check: *566#\n'
           'Internet Balance: *121*1*4#\n'
           'Emergency Loan: *121*1*3#\n\n'
-          'Tip: Use Send Gift or Balance Share from Quick Services anytime.',
+          'Tip: Use 5G Network Care, Analytics, Roaming & eSIM, and GPAY Utility Bills right from this Menu.',
         ),
         actions: [
           TextButton(
@@ -669,7 +708,7 @@ class MenuTabContent extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         Text(
-          'myGP Menu',
+          'All Features & Menu',
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.bold,
           ),
@@ -723,8 +762,10 @@ class MenuTabContent extends StatelessWidget {
                     horizontal: 10,
                     vertical: 6,
                   ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
+                  decoration: ShapeDecoration(
+                    shape: ContinuousRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
                     color: AppColors.walletGoldAccent,
                   ),
                   child: Text(
@@ -741,6 +782,55 @@ class MenuTabContent extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         Text(
+          'Smart 5G & Digital Hub',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 8),
+        WalletSurfaceCard(
+          child: Column(
+            children: [
+              _MenuRowItem(
+                icon: CupertinoIcons.chart_bar_alt_fill,
+                iconTint: AppColors.gpCyanPrimary,
+                title: 'Usage & Spend Insights',
+                subtitle: '7-day forecast, category chart & AI savings',
+                badgeText: 'New',
+                onTap: onNavigateToAnalytics,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              _MenuRowItem(
+                icon: CupertinoIcons.speedometer,
+                iconTint: AppColors.gpGreenAccent,
+                title: '5G Speed Test & Network Care',
+                subtitle: 'Live speed diagnostics, VoLTE & issue ticket',
+                badgeText: '5G',
+                onTap: onNavigateToNetworkCare,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              _MenuRowItem(
+                icon: CupertinoIcons.globe,
+                iconTint: AppColors.walletPurpleAccent,
+                title: 'Roaming & Digital eSIM',
+                subtitle: state.esimActive
+                    ? 'eSIM Active | Global travel packs'
+                    : 'QR eSIM provisioning & travel passes',
+                onTap: onNavigateToRoamingEsim,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              _MenuRowItem(
+                icon: CupertinoIcons.bolt_circle,
+                iconTint: AppColors.walletGoldAccent,
+                title: 'GPAY Utility Bill Pay',
+                subtitle: 'DESCO, Titas Gas, WASA & Broadband (0% fee)',
+                onTap: onNavigateToBillPay,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(
           'Send Gifts & Share',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.bold,
@@ -751,7 +841,7 @@ class MenuTabContent extends StatelessWidget {
           child: Column(
             children: [
               _MenuRowItem(
-                icon: Icons.card_giftcard_rounded,
+                icon: CupertinoIcons.gift,
                 iconTint: AppColors.gpOrangeAccent,
                 title: 'Send a Gift Pack',
                 subtitle: 'Gift internet, minutes or combo packs to friends',
@@ -760,7 +850,7 @@ class MenuTabContent extends StatelessWidget {
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               _MenuRowItem(
-                icon: Icons.swap_horiz_rounded,
+                icon: CupertinoIcons.arrow_right_arrow_left,
                 iconTint: AppColors.gpCyanPrimary,
                 title: 'Balance Share',
                 subtitle: 'Transfer Tk 10 - Tk 500 to another GP number',
@@ -768,7 +858,7 @@ class MenuTabContent extends StatelessWidget {
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               _MenuRowItem(
-                icon: Icons.tune_rounded,
+                icon: CupertinoIcons.slider_horizontal_3,
                 iconTint: AppColors.gpGreenAccent,
                 title: 'Custom Flexiplan Gift',
                 subtitle: 'Create a custom data & voice plan for someone',
@@ -779,7 +869,7 @@ class MenuTabContent extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         Text(
-          'Account & Balance',
+          'Account & Payments',
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.bold,
           ),
@@ -789,16 +879,16 @@ class MenuTabContent extends StatelessWidget {
           child: Column(
             children: [
               _MenuRowItem(
-                icon: Icons.add_rounded,
+                icon: CupertinoIcons.plus_circle,
                 iconTint: AppColors.gpOrangeAccent,
-                title: 'Mobile Recharge',
+                title: 'Top Up Balance',
                 subtitle:
-                    'Balance: Tk ${state.balanceInfo.mainBalanceBdt.toStringAsFixed(2)}',
+                    'Main balance: Tk ${state.balanceInfo.mainBalanceBdt.toStringAsFixed(2)}',
                 onTap: onNavigateToRecharge,
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               _MenuRowItem(
-                icon: Icons.account_balance_wallet_rounded,
+                icon: CupertinoIcons.creditcard,
                 iconTint: AppColors.gpCyanPrimary,
                 title: 'Emergency Balance',
                 subtitle:
@@ -807,16 +897,16 @@ class MenuTabContent extends StatelessWidget {
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               _MenuRowItem(
-                icon: Icons.star_rounded,
+                icon: CupertinoIcons.star_fill,
                 iconTint: AppColors.walletGoldAccent,
-                title: 'GP Points & Star Rewards',
+                title: 'GP Points & 6 Star Levels',
                 subtitle:
-                    'Redeem ${state.user.gpPoints} points for free GB & deals',
+                    'Redeem ${state.user.gpPoints} points & unlock tiers',
                 onTap: onNavigateToGpPoints,
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               _MenuRowItem(
-                icon: Icons.history_rounded,
+                icon: CupertinoIcons.clock,
                 iconTint: AppColors.walletPurpleAccent,
                 title: 'Usage & Recharge History',
                 subtitle: '${state.transactions.length} recent transactions',
@@ -837,7 +927,7 @@ class MenuTabContent extends StatelessWidget {
           child: Column(
             children: [
               _MenuRowItem(
-                icon: Icons.grid_on_rounded,
+                icon: CupertinoIcons.square_grid_2x2,
                 iconTint: AppColors.gpCyanPrimary,
                 title: 'Welcome Tune & VAS',
                 subtitle: '$activeVas active services',
@@ -845,7 +935,7 @@ class MenuTabContent extends StatelessWidget {
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               _MenuRowItem(
-                icon: Icons.person_rounded,
+                icon: CupertinoIcons.person_crop_circle,
                 iconTint: AppColors.gpGreenAccent,
                 title: 'Profile Setup & F&F Numbers',
                 subtitle: '${state.fnfNumbers.length} saved F&F contacts',
@@ -854,7 +944,7 @@ class MenuTabContent extends StatelessWidget {
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               _MenuRowItem(
-                icon: Icons.notifications_rounded,
+                icon: CupertinoIcons.bell,
                 iconTint: AppColors.gpOrangeAccent,
                 title: 'Notifications',
                 subtitle: unreadNotifs > 0
@@ -865,7 +955,7 @@ class MenuTabContent extends StatelessWidget {
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               _MenuRowItem(
-                icon: Icons.help_outline_rounded,
+                icon: CupertinoIcons.question_circle,
                 iconTint: AppColors.gpCyanPrimary,
                 title: 'Help & Support (121)',
                 subtitle: '24/7 digital assistant and FAQs',
@@ -873,7 +963,7 @@ class MenuTabContent extends StatelessWidget {
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               _MenuRowItem(
-                icon: Icons.logout_rounded,
+                icon: CupertinoIcons.square_arrow_right,
                 iconTint: scheme.error,
                 title: 'Log Out',
                 subtitle: 'Sign out of ${state.user.phoneNumber}',
@@ -882,7 +972,7 @@ class MenuTabContent extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 84),
       ],
     );
   }
@@ -942,9 +1032,12 @@ class _MenuRowItem extends StatelessWidget {
             if (badgeText != null)
               Container(
                 margin: const EdgeInsets.only(right: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: ShapeDecoration(
+                  shape: ContinuousRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   color: AppColors.gpOrangeAccent,
                 ),
                 child: Text(
@@ -955,7 +1048,11 @@ class _MenuRowItem extends StatelessWidget {
                   ),
                 ),
               ),
-            Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
+            Icon(
+              CupertinoIcons.chevron_right,
+              size: 16,
+              color: scheme.onSurfaceVariant,
+            ),
           ],
         ),
       ),

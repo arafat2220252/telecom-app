@@ -5,7 +5,9 @@ import 'models/models.dart';
 import 'services/biometric_auth_service.dart';
 import 'theme/app_theme.dart';
 import 'ui/screens/ai_agent_screen.dart';
+import 'ui/screens/analytics_screen.dart';
 import 'ui/screens/balance_transfer_screen.dart';
+import 'ui/screens/bill_pay_screen.dart';
 import 'ui/screens/emergency_balance_screen.dart';
 import 'ui/screens/flexiplan_screen.dart';
 import 'ui/screens/gift_pack_screen.dart';
@@ -14,10 +16,12 @@ import 'ui/screens/history_screen.dart';
 import 'ui/screens/home_screen.dart';
 import 'ui/screens/home_tabs_content.dart';
 import 'ui/screens/login_screen.dart';
+import 'ui/screens/network_diagnostics_screen.dart';
 import 'ui/screens/notifications_screen.dart';
 import 'ui/screens/pack_detail_screen.dart';
 import 'ui/screens/profile_screen.dart';
 import 'ui/screens/recharge_screen.dart';
+import 'ui/screens/roaming_esim_screen.dart';
 import 'ui/screens/vas_services_screen.dart';
 
 void main() {
@@ -123,12 +127,16 @@ class _MyGpAppState extends State<MyGpApp> {
     _homeController.selectTab(0);
   }
 
-  void _openRecharge({double initialAmount = 100.0}) {
+  void _openRecharge({
+    double initialAmount = 100.0,
+    String initialMethod = 'bKash',
+  }) {
     _pushScreen(
       (_) => RechargeScreen(
         userPhoneNumber: _homeController.state.user.phoneNumber,
         currentBalanceBdt: _homeController.state.balanceInfo.mainBalanceBdt,
         initialAmount: initialAmount,
+        initialMethod: initialMethod,
         onRecharge: _homeController.rechargeBalance,
         onBack: _popRoute,
       ),
@@ -153,6 +161,52 @@ class _MyGpAppState extends State<MyGpApp> {
         dailySpinClaimed: _homeController.state.dailySpinClaimed,
         onClaimDailySpin: _homeController.claimDailySpinBonus,
         onToggleLifestyle: _homeController.toggleLifestyleSubscription,
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _openAnalytics() {
+    _pushScreen(
+      (_) => AnalyticsScreen(
+        balanceInfo: _homeController.state.balanceInfo,
+        transactions: _homeController.state.transactions,
+        onOpenFlexiplan: () {
+          _popRoute();
+          _openFlexiplan();
+        },
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _openNetworkCare() {
+    _pushScreen(
+      (_) => NetworkDiagnosticsScreen(
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _openRoamingEsim() {
+    _pushScreen(
+      (_) => RoamingEsimScreen(
+        mainBalanceBdt: _homeController.state.balanceInfo.mainBalanceBdt,
+        esimActive: _homeController.state.esimActive,
+        roamingEnabled: _homeController.state.roamingEnabled,
+        selectedCountry: _homeController.state.roamingCountry,
+        onActivateRoaming: _homeController.activateRoamingPack,
+        onToggleEsim: _homeController.toggleEsimProfile,
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _openBillPay() {
+    _pushScreen(
+      (_) => BillPayScreen(
+        mainBalanceBdt: _homeController.state.balanceInfo.mainBalanceBdt,
+        onPayBill: _homeController.payUtilityBill,
         onBack: _popRoute,
       ),
     );
@@ -319,9 +373,9 @@ class _MyGpAppState extends State<MyGpApp> {
       case 'offers':
         _homeController.selectOfferCategory(null);
       case 'roaming':
-        _homeController.selectOfferCategory(PackCategory.specialOffer);
+        _openRoamingEsim();
       case 'bills':
-        _openLifestyle();
+        _openBillPay();
       case 'history':
         _openHistory();
       case 'points':
@@ -351,34 +405,13 @@ class _MyGpAppState extends State<MyGpApp> {
           if (!loginState.isLoggedIn) {
             return LoginScreen(
               state: loginState,
-              onSelectAuthMode: _loginController.selectAuthMode,
-              onFullNameChanged: _loginController.onFullNameChanged,
-              onEmailChanged: _loginController.onEmailChanged,
-              onUserTypeChanged: _loginController.onUserTypeChanged,
               onPhoneNumberChanged: _loginController.onPhoneNumberChanged,
               onOtpCodeChanged: _loginController.onOtpCodeChanged,
               onSendOtp: _loginController.sendOtp,
               onVerifyOtp: _loginController.verifyOtp,
+              onEditPhoneNumber: _loginController.editPhoneNumber,
               onBiometricAuth: _loginController.authenticateWithBiometric,
-              onLoginSuccess: () {
-                final loggedUser = _loginController.state.user;
-                if (loggedUser != null) {
-                  _homeController.updateUser(
-                    _homeController.state.user.copyWith(
-                      phoneNumber: loggedUser.phoneNumber,
-                      name: loggedUser.name,
-                      email: loggedUser.email.isNotEmpty
-                          ? loggedUser.email
-                          : _homeController.state.user.email,
-                      userType: loggedUser.userType,
-                      starStatus: loggedUser.starStatus,
-                      gpPoints: loggedUser.gpPoints,
-                      profileCompleted: loggedUser.profileCompleted,
-                    ),
-                  );
-                }
-                _homeController.selectTab(0);
-              },
+              onLoginSuccess: _syncLoginUserToHome,
             );
           }
 
@@ -389,12 +422,18 @@ class _MyGpAppState extends State<MyGpApp> {
             onToggleThemeMode: () => _toggleThemeMode(context),
             onRefreshBalance: _homeController.refreshBalance,
             onRechargeClick: _openRecharge,
+            onRechargeWithMethod: (method) =>
+                _openRecharge(initialMethod: method),
             onPackClick: _openPackDetail,
             onGiftPackClick: (id) => _openGiftPack(preselectedPackId: id),
             onSelectOfferCategory: _homeController.selectOfferCategory,
             onPurchaseFlexiplan: _homeController.purchaseFlexiplan,
             onClaimDailySpin: _homeController.claimDailySpinBonus,
             onToggleLifestyle: _homeController.toggleLifestyleSubscription,
+            onNavigateToAnalytics: _openAnalytics,
+            onNavigateToNetworkCare: _openNetworkCare,
+            onNavigateToRoamingEsim: _openRoamingEsim,
+            onNavigateToBillPay: _openBillPay,
             onNavigateToLifestyle: _openLifestyle,
             onNavigateToBalanceTransfer: _openBalanceTransfer,
             onNavigateToFlexiplan: _openFlexiplan,

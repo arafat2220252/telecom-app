@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../controllers/action_result.dart';
 import '../../theme/app_theme.dart';
 import '../components/wallet_components.dart';
@@ -10,6 +11,7 @@ class RechargeScreen extends StatefulWidget {
     required this.userPhoneNumber,
     required this.currentBalanceBdt,
     this.initialAmount = 100.0,
+    this.initialMethod = 'bKash',
     required this.onRecharge,
     required this.onBack,
   });
@@ -17,6 +19,7 @@ class RechargeScreen extends StatefulWidget {
   final String userPhoneNumber;
   final double currentBalanceBdt;
   final double initialAmount;
+  final String initialMethod;
   final ActionResult Function(double amountBdt, String target, String method)
       onRecharge;
   final VoidCallback onBack;
@@ -37,7 +40,7 @@ class _RechargeScreenState extends State<RechargeScreen> {
 
   late final TextEditingController _phoneController;
   late final TextEditingController _amountController;
-  String _selectedMethod = 'bKash';
+  late String _selectedMethod;
 
   @override
   void initState() {
@@ -45,6 +48,9 @@ class _RechargeScreenState extends State<RechargeScreen> {
     _phoneController = TextEditingController(text: widget.userPhoneNumber);
     _amountController =
         TextEditingController(text: widget.initialAmount.toInt().toString());
+    _selectedMethod = _paymentMethods.contains(widget.initialMethod)
+        ? widget.initialMethod
+        : 'bKash';
   }
 
   @override
@@ -59,7 +65,9 @@ class _RechargeScreenState extends State<RechargeScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         icon: Icon(
-          Icons.check_circle_rounded,
+          result.isSuccess
+              ? CupertinoIcons.checkmark_alt_circle_fill
+              : CupertinoIcons.exclamationmark_circle_fill,
           color: result.isSuccess
               ? AppColors.gpGreenAccent
               : AppColors.gpOrangeAccent,
@@ -122,10 +130,10 @@ class _RechargeScreenState extends State<RechargeScreen> {
                           ),
                         ],
                       ),
-                      Icon(
-                        Icons.account_balance_wallet_rounded,
-                        color: Colors.white.withValues(alpha: 0.9),
-                        size: 34,
+                      const WalletIconBadge(
+                        icon: CupertinoIcons.creditcard,
+                        tint: Colors.white,
+                        size: 46,
                       ),
                     ],
                   ),
@@ -152,7 +160,8 @@ class _RechargeScreenState extends State<RechargeScreen> {
                         ],
                         decoration: InputDecoration(
                           labelText: 'GP Number (017 / 013)',
-                          prefixIcon: const Icon(Icons.phone_android_rounded),
+                          prefixIcon:
+                              const Icon(CupertinoIcons.device_phone_portrait),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),
@@ -209,7 +218,7 @@ class _RechargeScreenState extends State<RechargeScreen> {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Payment Method',
+                  'Payment Wallet & Cards',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -221,7 +230,7 @@ class _RechargeScreenState extends State<RechargeScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: WalletSurfaceCard(
                       onTap: () => setState(() => _selectedMethod = method),
-                      borderColor: isSelected ? AppColors.gpCyanPrimary : null,
+                      borderColor: isSelected ? scheme.primary : null,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 12,
@@ -231,29 +240,36 @@ class _RechargeScreenState extends State<RechargeScreen> {
                         children: [
                           Row(
                             children: [
-                              WalletIconBadge(
-                                icon: Icons.account_balance_wallet_rounded,
-                                tint: isSelected
-                                    ? AppColors.gpCyanPrimary
-                                    : scheme.onSurfaceVariant,
-                                size: 36,
-                              ),
+                              PaymentWalletLogo(method: method, size: 38),
                               const SizedBox(width: 12),
-                              Text(
-                                method,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.w500,
-                                ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    method,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: isSelected
+                                          ? FontWeight.bold
+                                          : FontWeight.w500,
+                                    ),
+                                  ),
+                                  Text(
+                                    method == 'Visa / Mastercard'
+                                        ? 'Debit & Credit Cards'
+                                        : 'Instant digital wallet',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
                           if (isSelected)
-                            const Icon(
-                              Icons.check_circle_rounded,
-                              color: AppColors.gpCyanPrimary,
-                              size: 20,
+                            Icon(
+                              CupertinoIcons.checkmark_alt_circle_fill,
+                              color: scheme.primary,
+                              size: 22,
                             ),
                         ],
                       ),
@@ -278,12 +294,12 @@ class _RechargeScreenState extends State<RechargeScreen> {
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.gpOrangeAccent,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                      shape: ContinuousRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
                       ),
                     ),
                     child: Text(
-                      'Confirm Recharge',
+                      'Confirm Recharge via $_selectedMethod',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: Colors.white,

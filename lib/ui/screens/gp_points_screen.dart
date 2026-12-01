@@ -1,8 +1,25 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../controllers/action_result.dart';
 import '../../models/reward_offer.dart';
 import '../../theme/app_theme.dart';
 import '../components/wallet_components.dart';
+
+class _LoyaltyTier {
+  const _LoyaltyTier({
+    required this.name,
+    required this.minPoints,
+    required this.perkSummary,
+    required this.accent,
+    required this.icon,
+  });
+
+  final String name;
+  final int minPoints;
+  final String perkSummary;
+  final Color accent;
+  final IconData icon;
+}
 
 class GpPointsScreen extends StatelessWidget {
   const GpPointsScreen({
@@ -20,12 +37,59 @@ class GpPointsScreen extends StatelessWidget {
   final ActionResult Function(String rewardId) onRedeemReward;
   final VoidCallback onBack;
 
+  static const List<_LoyaltyTier> _tiers = [
+    _LoyaltyTier(
+      name: 'Bronze Member',
+      minPoints: 0,
+      perkSummary: 'Daily 100 MB check-in bonus & welcome offers',
+      accent: Color(0xFFA07052),
+      icon: CupertinoIcons.rosette,
+    ),
+    _LoyaltyTier(
+      name: 'Silver Star',
+      minPoints: 500,
+      perkSummary: '5% extra data bonus on weekly internet packs',
+      accent: AppColors.softSlateTint,
+      icon: CupertinoIcons.star,
+    ),
+    _LoyaltyTier(
+      name: 'Gold Star',
+      minPoints: 1500,
+      perkSummary: 'Priority 121 care & 10% dining partner discounts',
+      accent: AppColors.walletGoldAccent,
+      icon: CupertinoIcons.star_circle,
+    ),
+    _LoyaltyTier(
+      name: 'Platinum Star',
+      minPoints: 3000,
+      perkSummary: '15% cashback deals, airport lounge & Bioscope VIP',
+      accent: AppColors.gpCyanPrimary,
+      icon: CupertinoIcons.star_fill,
+    ),
+    _LoyaltyTier(
+      name: 'Signature Black',
+      minPoints: 6000,
+      perkSummary: 'Zero-fee Balance Share & 2x points on every top-up',
+      accent: AppColors.walletPurpleAccent,
+      icon: CupertinoIcons.shield_lefthalf_fill,
+    ),
+    _LoyaltyTier(
+      name: 'Diamond Elite',
+      minPoints: 10000,
+      perkSummary: 'Dedicated concierge, 5G priority lane & free roaming pass',
+      accent: AppColors.gpGreenAccent,
+      icon: CupertinoIcons.sparkles,
+    ),
+  ];
+
   void _showResultDialog(BuildContext context, ActionResult result) {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         icon: Icon(
-          Icons.check_circle_rounded,
+          result.isSuccess
+              ? CupertinoIcons.checkmark_alt_circle_fill
+              : CupertinoIcons.exclamationmark_circle_fill,
           color: result.isSuccess
               ? AppColors.gpGreenAccent
               : AppColors.gpOrangeAccent,
@@ -46,14 +110,30 @@ class GpPointsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final progress = (gpPoints / 3000.0).clamp(0.0, 1.0);
+
+    var currentIndex = 0;
+    for (var i = 0; i < _tiers.length; i++) {
+      if (gpPoints >= _tiers[i].minPoints) {
+        currentIndex = i;
+      }
+    }
+    final currentTier = _tiers[currentIndex];
+    final nextTier =
+        currentIndex + 1 < _tiers.length ? _tiers[currentIndex + 1] : null;
+    final progress = nextTier == null
+        ? 1.0
+        : ((gpPoints - currentTier.minPoints) /
+                (nextTier.minPoints - currentTier.minPoints))
+            .clamp(0.0, 1.0);
+    final pointsToNext =
+        nextTier == null ? 0 : (nextTier.minPoints - gpPoints).clamp(0, 999999);
 
     return Scaffold(
       body: Column(
         children: [
           WalletTopBar(
-            title: 'GP Points',
-            subtitle: 'Loyalty & star rewards',
+            title: 'GP Points & Levels',
+            subtitle: '${_tiers.length} loyalty tiers & rewards',
             onBack: onBack,
           ),
           Expanded(
@@ -74,14 +154,14 @@ class GpPointsScreen extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              const Icon(
-                                Icons.star_rounded,
+                              Icon(
+                                currentTier.icon,
                                 color: AppColors.walletGoldAccent,
-                                size: 24,
+                                size: 22,
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                starStatus.toUpperCase(),
+                                currentTier.name.toUpperCase(),
                                 style: theme.textTheme.labelLarge?.copyWith(
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
@@ -94,12 +174,14 @@ class GpPointsScreen extends StatelessWidget {
                               horizontal: 10,
                               vertical: 4,
                             ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
+                            decoration: ShapeDecoration(
+                              shape: ContinuousRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
                               color: Colors.white.withValues(alpha: 0.16),
                             ),
                             child: Text(
-                              'GP Star',
+                              'Level ${currentIndex + 1} of ${_tiers.length}',
                               style: theme.textTheme.labelSmall?.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
@@ -129,7 +211,9 @@ class GpPointsScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Earn points on every recharge, pack purchase, and gift',
+                        nextTier == null
+                            ? 'Maximum Diamond Elite level unlocked!'
+                            : '$pointsToNext more points to reach ${nextTier.name} (${nextTier.minPoints} pts)',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: Colors.white.withValues(alpha: 0.85),
                         ),
@@ -137,7 +221,115 @@ class GpPointsScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'GP Star Loyalty Levels',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      '${currentIndex + 1}/${_tiers.length} Unlocked',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ...List.generate(_tiers.length, (i) {
+                  final tier = _tiers[i];
+                  final unlocked = gpPoints >= tier.minPoints;
+                  final isCurrent = i == currentIndex;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: WalletSurfaceCard(
+                      borderColor: isCurrent
+                          ? tier.accent.withValues(alpha: 0.75)
+                          : null,
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          WalletIconBadge(
+                            icon: tier.icon,
+                            tint: unlocked
+                                ? tier.accent
+                                : scheme.onSurfaceVariant,
+                            size: 42,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      'L${i + 1} - ${tier.name}',
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
+                                      decoration: ShapeDecoration(
+                                        shape: ContinuousRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                        ),
+                                        color: isCurrent
+                                            ? tier.accent
+                                            : unlocked
+                                                ? AppColors.gpGreenAccent
+                                                    .withValues(alpha: 0.14)
+                                                : scheme
+                                                    .surfaceContainerHighest,
+                                      ),
+                                      child: Text(
+                                        isCurrent
+                                            ? 'Current'
+                                            : unlocked
+                                                ? 'Unlocked'
+                                                : '${tier.minPoints} pts',
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: isCurrent
+                                              ? Colors.white
+                                              : unlocked
+                                                  ? AppColors.gpGreenAccent
+                                                  : scheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  tier.perkSummary,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+                const SizedBox(height: 12),
                 Text(
                   'Redeem Rewards',
                   style: theme.textTheme.titleMedium?.copyWith(
@@ -162,8 +354,10 @@ class GpPointsScreen extends StatelessWidget {
                                     horizontal: 8,
                                     vertical: 2,
                                   ),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(8),
+                                  decoration: ShapeDecoration(
+                                    shape: ContinuousRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
                                     color: scheme.primaryContainer,
                                   ),
                                   child: Text(
@@ -202,8 +396,8 @@ class GpPointsScreen extends StatelessWidget {
                             style: FilledButton.styleFrom(
                               backgroundColor: AppColors.gpOrangeAccent,
                               foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                              shape: ContinuousRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
                               ),
                             ),
                             child: Text(

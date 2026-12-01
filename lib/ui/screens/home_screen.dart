@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../controllers/action_result.dart';
 import '../../controllers/home_controller.dart';
@@ -18,12 +19,17 @@ class HomeScreen extends StatefulWidget {
     required this.onToggleThemeMode,
     required this.onRefreshBalance,
     required this.onRechargeClick,
+    required this.onRechargeWithMethod,
     required this.onPackClick,
     required this.onGiftPackClick,
     required this.onSelectOfferCategory,
     required this.onPurchaseFlexiplan,
     required this.onClaimDailySpin,
     required this.onToggleLifestyle,
+    required this.onNavigateToAnalytics,
+    required this.onNavigateToNetworkCare,
+    required this.onNavigateToRoamingEsim,
+    required this.onNavigateToBillPay,
     required this.onNavigateToLifestyle,
     required this.onNavigateToBalanceTransfer,
     required this.onNavigateToFlexiplan,
@@ -43,6 +49,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onToggleThemeMode;
   final VoidCallback onRefreshBalance;
   final VoidCallback onRechargeClick;
+  final ValueChanged<String> onRechargeWithMethod;
   final ValueChanged<String> onPackClick;
   final ValueChanged<String?> onGiftPackClick;
   final ValueChanged<PackCategory?> onSelectOfferCategory;
@@ -56,6 +63,10 @@ class HomeScreen extends StatefulWidget {
   }) onPurchaseFlexiplan;
   final ActionResult Function() onClaimDailySpin;
   final ValueChanged<String> onToggleLifestyle;
+  final VoidCallback onNavigateToAnalytics;
+  final VoidCallback onNavigateToNetworkCare;
+  final VoidCallback onNavigateToRoamingEsim;
+  final VoidCallback onNavigateToBillPay;
   final VoidCallback onNavigateToLifestyle;
   final VoidCallback onNavigateToBalanceTransfer;
   final VoidCallback onNavigateToFlexiplan;
@@ -132,6 +143,38 @@ class _HomeScreenState extends State<HomeScreen> {
             onPurchaseFlexiplan: widget.onPurchaseFlexiplan,
           ),
         );
+      case 3:
+        return KeyedSubtree(
+          key: const ValueKey('tab_lifestyle'),
+          child: LifestyleTabContent(
+            lifestyleItems: state.lifestyleItems,
+            dailySpinClaimed: state.dailySpinClaimed,
+            onClaimDailySpin: widget.onClaimDailySpin,
+            onToggleLifestyle: widget.onToggleLifestyle,
+          ),
+        );
+      case 4:
+        return KeyedSubtree(
+          key: const ValueKey('tab_menu'),
+          child: MenuTabContent(
+            state: state,
+            onNavigateToAnalytics: widget.onNavigateToAnalytics,
+            onNavigateToNetworkCare: widget.onNavigateToNetworkCare,
+            onNavigateToRoamingEsim: widget.onNavigateToRoamingEsim,
+            onNavigateToBillPay: widget.onNavigateToBillPay,
+            onNavigateToGiftPack: () => widget.onGiftPackClick(null),
+            onNavigateToBalanceTransfer: widget.onNavigateToBalanceTransfer,
+            onNavigateToFlexiplan: widget.onNavigateToFlexiplan,
+            onNavigateToRecharge: widget.onRechargeClick,
+            onNavigateToEmergency: widget.onNavigateToEmergency,
+            onNavigateToGpPoints: widget.onNavigateToGpPoints,
+            onNavigateToHistory: widget.onNavigateToHistory,
+            onNavigateToVas: widget.onNavigateToVas,
+            onNavigateToNotifications: widget.onNavigateToNotifications,
+            onNavigateToProfile: widget.onNavigateToProfile,
+            onLogout: widget.onLogout,
+          ),
+        );
       default:
         return KeyedSubtree(
           key: const ValueKey('tab_home'),
@@ -157,6 +200,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     balanceInfo: state.balanceInfo,
                     phoneNumber: state.user.phoneNumber,
                     onRechargeClick: widget.onRechargeClick,
+                    onRechargeWithMethod: widget.onRechargeWithMethod,
                     onRefreshClick: widget.onRefreshBalance,
                     onGiftClick: () => widget.onGiftPackClick(null),
                     onShareClick: widget.onNavigateToBalanceTransfer,
@@ -173,7 +217,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 20),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: _UsageDashboard(balanceInfo: state.balanceInfo),
+                  child: _UsageDashboard(
+                    balanceInfo: state.balanceInfo,
+                    onInsightsClick: widget.onNavigateToAnalytics,
+                  ),
                 ),
                 const SizedBox(height: 22),
                 Padding(
@@ -181,6 +228,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: _QuickServices(
                     quickActions: state.quickActions,
                     onActionClick: widget.onActionClick,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: _NetworkCareHighlightCard(
+                    onOpenDiagnostics: widget.onNavigateToNetworkCare,
+                    onOpenRoaming: widget.onNavigateToRoamingEsim,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -308,8 +363,14 @@ class _HomeHeader extends StatelessWidget {
                     child: Stack(
                       children: [
                         Container(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
+                          decoration: ShapeDecoration(
+                            shape: ContinuousRectangleBorder(
+                              borderRadius: BorderRadius.circular(26),
+                              side: BorderSide(
+                                color: scheme.surface,
+                                width: 1.5,
+                              ),
+                            ),
                             gradient: const LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
@@ -317,10 +378,6 @@ class _HomeHeader extends StatelessWidget {
                                 AppColors.walletBlueElectric,
                                 AppColors.walletSkyAccent,
                               ],
-                            ),
-                            border: Border.all(
-                              color: scheme.surface,
-                              width: 1.5,
                             ),
                           ),
                           alignment: Alignment.center,
@@ -374,8 +431,10 @@ class _HomeHeader extends StatelessWidget {
                           horizontal: 8,
                           vertical: 2,
                         ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
+                        decoration: ShapeDecoration(
+                          shape: ContinuousRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                           color: AppColors.walletGoldAccent
                               .withValues(alpha: 0.14),
                         ),
@@ -383,9 +442,9 @@ class _HomeHeader extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const Icon(
-                              Icons.star_rounded,
+                              CupertinoIcons.star_fill,
                               color: AppColors.walletGoldAccent,
-                              size: 13,
+                              size: 12,
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -409,74 +468,74 @@ class _HomeHeader extends StatelessWidget {
                 message: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
                 child: InkWell(
                   key: const Key('theme_toggle_button'),
-                  borderRadius: BorderRadius.circular(19),
+                  borderRadius: BorderRadius.circular(16),
                   onTap: onToggleThemeMode,
                   child: Container(
                     width: 38,
                     height: 38,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: scheme.surface,
-                      border: Border.all(
-                        color: scheme.outlineVariant.withValues(alpha: 0.75),
+                    decoration: ShapeDecoration(
+                      shape: ContinuousRectangleBorder(
+                        borderRadius: BorderRadius.circular(22),
+                        side: BorderSide(
+                          color: scheme.outlineVariant.withValues(alpha: 0.7),
+                        ),
                       ),
+                      color: scheme.surface,
                     ),
                     alignment: Alignment.center,
                     child: Icon(
-                      isDark
-                          ? Icons.light_mode_outlined
-                          : Icons.dark_mode_outlined,
+                      isDark ? CupertinoIcons.sun_max : CupertinoIcons.moon,
                       color: scheme.onSurfaceVariant,
-                      size: 18,
+                      size: 17,
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 7),
               InkWell(
-                borderRadius: BorderRadius.circular(19),
+                borderRadius: BorderRadius.circular(16),
                 onTap: onAiClick,
                 child: Container(
                   width: 38,
                   height: 38,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.walletPurpleAccent.withValues(alpha: 0.12),
-                    border: Border.all(
-                      color:
-                          AppColors.walletPurpleAccent.withValues(alpha: 0.30),
+                  decoration: ShapeDecoration(
+                    shape: ContinuousRectangleBorder(
+                      borderRadius: BorderRadius.circular(22),
                     ),
+                    color: AppColors.walletPurpleAccent.withValues(alpha: 0.14),
                   ),
                   alignment: Alignment.center,
                   child: const Icon(
-                    Icons.auto_awesome_rounded,
+                    CupertinoIcons.sparkles,
                     color: AppColors.walletPurpleAccent,
-                    size: 18,
+                    size: 17,
                   ),
                 ),
               ),
               const SizedBox(width: 7),
               InkWell(
-                borderRadius: BorderRadius.circular(19),
+                borderRadius: BorderRadius.circular(16),
                 onTap: onNotificationClick,
                 child: Container(
                   width: 38,
                   height: 38,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: scheme.surface,
-                    border: Border.all(
-                      color: scheme.outlineVariant.withValues(alpha: 0.75),
+                  decoration: ShapeDecoration(
+                    shape: ContinuousRectangleBorder(
+                      borderRadius: BorderRadius.circular(22),
+                        side: BorderSide(
+                          color: scheme.outlineVariant.withValues(alpha: 0.7),
+                        ),
                     ),
+                    color: scheme.surface,
                   ),
                   alignment: Alignment.center,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
                       Icon(
-                        Icons.notifications_none_rounded,
+                        CupertinoIcons.bell,
                         color: scheme.onSurfaceVariant,
-                        size: 20,
+                        size: 18,
                       ),
                       if (unreadNotificationCount > 0)
                         Positioned(
@@ -518,6 +577,7 @@ class _HeroCard extends StatefulWidget {
     required this.balanceInfo,
     required this.phoneNumber,
     required this.onRechargeClick,
+    required this.onRechargeWithMethod,
     required this.onRefreshClick,
     required this.onGiftClick,
     required this.onShareClick,
@@ -526,6 +586,7 @@ class _HeroCard extends StatefulWidget {
   final BalanceInfo balanceInfo;
   final String phoneNumber;
   final VoidCallback onRechargeClick;
+  final ValueChanged<String> onRechargeWithMethod;
   final VoidCallback onRefreshClick;
   final VoidCallback onGiftClick;
   final VoidCallback onShareClick;
@@ -536,6 +597,14 @@ class _HeroCard extends StatefulWidget {
 
 class _HeroCardState extends State<_HeroCard> {
   bool _balanceVisible = true;
+
+  static const _topUpWallets = [
+    (label: 'bKash', method: 'bKash'),
+    (label: 'Nagad', method: 'Nagad'),
+    (label: 'Rocket', method: 'Rocket'),
+    (label: 'Card', method: 'Visa / Mastercard'),
+    (label: 'GPAY', method: 'GPAY'),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -576,8 +645,8 @@ class _HeroCardState extends State<_HeroCard> {
                     child: Padding(
                       padding: const EdgeInsets.all(4),
                       child: Icon(
-                        Icons.refresh_rounded,
-                        size: 16,
+                        CupertinoIcons.refresh,
+                        size: 15,
                         color: Colors.white.withValues(alpha: 0.85),
                       ),
                     ),
@@ -589,13 +658,15 @@ class _HeroCardState extends State<_HeroCard> {
                   horizontal: 10,
                   vertical: 4,
                 ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  color: Colors.white.withValues(alpha: 0.14),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.22),
-                    width: 0.8,
+                decoration: ShapeDecoration(
+                  shape: ContinuousRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.22),
+                      width: 0.8,
+                    ),
                   ),
+                  color: Colors.white.withValues(alpha: 0.14),
                 ),
                 child: Text(
                   'PREPAID  |  ${widget.phoneNumber}',
@@ -621,6 +692,7 @@ class _HeroCardState extends State<_HeroCard> {
                     fontWeight: FontWeight.w700,
                     fontSize: 32,
                     color: Colors.white,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
@@ -633,8 +705,8 @@ class _HeroCardState extends State<_HeroCard> {
                   padding: const EdgeInsets.all(4),
                   child: Icon(
                     _balanceVisible
-                        ? Icons.visibility_rounded
-                        : Icons.visibility_off_rounded,
+                        ? CupertinoIcons.eye
+                        : CupertinoIcons.eye_slash,
                     color: Colors.white.withValues(alpha: 0.80),
                     size: 18,
                   ),
@@ -662,13 +734,13 @@ class _HeroCardState extends State<_HeroCard> {
                 ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 child: WalletPillAction(
                   label: 'Top Up',
-                  icon: Icons.add_rounded,
+                  icon: CupertinoIcons.add,
                   onTap: widget.onRechargeClick,
                   containerColor: AppColors.gpOrangeAccent,
                 ),
@@ -677,7 +749,7 @@ class _HeroCardState extends State<_HeroCard> {
               Expanded(
                 child: WalletPillAction(
                   label: 'Gift',
-                  icon: Icons.card_giftcard_rounded,
+                  icon: CupertinoIcons.gift,
                   onTap: widget.onGiftClick,
                   containerColor: Colors.white.withValues(alpha: 0.14),
                 ),
@@ -686,12 +758,60 @@ class _HeroCardState extends State<_HeroCard> {
               Expanded(
                 child: WalletPillAction(
                   label: 'Share',
-                  icon: Icons.swap_horiz_rounded,
+                  icon: CupertinoIcons.arrow_right_arrow_left,
                   onTap: widget.onShareClick,
                   containerColor: Colors.white.withValues(alpha: 0.14),
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            decoration: ShapeDecoration(
+              shape: ContinuousRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+              color: Colors.white.withValues(alpha: 0.10),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'TOP UP VIA',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 9.5,
+                    letterSpacing: 0.8,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white.withValues(alpha: 0.72),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: _topUpWallets.map((item) {
+                    return InkWell(
+                      onTap: () => widget.onRechargeWithMethod(item.method),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Column(
+                        children: [
+                          PaymentWalletLogo(method: item.method, size: 32),
+                          const SizedBox(height: 4),
+                          Text(
+                            item.label,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white.withValues(alpha: 0.90),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -767,7 +887,7 @@ class _ProfileSetupBanner extends StatelessWidget {
           Row(
             children: [
               WalletIconBadge(
-                icon: Icons.manage_accounts_rounded,
+                icon: CupertinoIcons.person_crop_circle_badge_checkmark,
                 tint: accent,
                 size: 40,
               ),
@@ -800,8 +920,10 @@ class _ProfileSetupBanner extends StatelessWidget {
                   horizontal: 10,
                   vertical: 5,
                 ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
+                decoration: ShapeDecoration(
+                  shape: ContinuousRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
                   color: accent.withValues(alpha: 0.12),
                 ),
                 child: Text(
@@ -836,14 +958,21 @@ class _ProfileSetupBanner extends StatelessWidget {
   }
 }
 
+// Modern USA Neobank / Apple Card Style Usage Dashboard
 class _UsageDashboard extends StatelessWidget {
-  const _UsageDashboard({required this.balanceInfo});
+  const _UsageDashboard({
+    required this.balanceInfo,
+    required this.onInsightsClick,
+  });
 
   final BalanceInfo balanceInfo;
+  final VoidCallback onInsightsClick;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     final internetRatio = balanceInfo.totalInternetMb > 0
         ? (balanceInfo.internetVolumeMb / balanceInfo.totalInternetMb)
             .clamp(0.0, 1.0)
@@ -856,197 +985,262 @@ class _UsageDashboard extends StatelessWidget {
         ? (balanceInfo.smsRemaining / balanceInfo.totalSms).clamp(0.0, 1.0)
         : 0.90;
 
+    final dataRemainingGb =
+        (balanceInfo.internetVolumeMb / 1024.0).toStringAsFixed(1);
+    final totalDataGb =
+        (balanceInfo.totalInternetMb / 1024.0).toStringAsFixed(0);
+    final overallHealthPct =
+        (((internetRatio + minuteRatio + smsRatio) / 3.0) * 100).round();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Usage Dashboard',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 12),
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Expanded(
-              child: _UsageMetricCard(
-                title: 'Data',
-                valueText:
-                    '${(balanceInfo.internetVolumeMb / 1024.0).toStringAsFixed(1)} GB',
-                totalText: '/ 10 GB',
-                expiryText: balanceInfo.internetExpiry,
-                progress: internetRatio,
-                progressColor: AppColors.gpCyanPrimary,
-                icon: Icons.language_rounded,
+            Text(
+              'Usage Dashboard',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _UsageMetricCard(
-                title: 'Voice',
-                valueText: balanceInfo.minutesRemaining.toString(),
-                totalText: '/ ${balanceInfo.totalMinutes} Mins',
-                expiryText: balanceInfo.minutesExpiry,
-                progress: minuteRatio,
-                progressColor: AppColors.gpGreenAccent,
-                icon: Icons.call_rounded,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _UsageMetricCard(
-                title: 'SMS',
-                valueText: balanceInfo.smsRemaining.toString(),
-                totalText: '/ ${balanceInfo.totalSms} SMS',
-                expiryText: balanceInfo.smsExpiry,
-                progress: smsRatio,
-                progressColor: AppColors.gpOrangeAccent,
-                icon: Icons.local_offer_rounded,
+            TextButton.icon(
+              onPressed: onInsightsClick,
+              iconAlignment: IconAlignment.end,
+              icon: const Icon(CupertinoIcons.chevron_right, size: 14),
+              label: Text(
+                'Insights',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: scheme.primary,
+                ),
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 6),
+        WalletSurfaceCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'CYCLE ALLOWANCES',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          letterSpacing: 0.8,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$overallHealthPct% Remaining Reserve',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: ShapeDecoration(
+                      shape: ContinuousRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      color: AppColors.gpGreenAccent.withValues(alpha: 0.14),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.gpGreenAccent,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'On Track',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.gpGreenAccent,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              // Apple Card / US Fintech Multi-Segment Allocation Strip
+              ClipRRect(
+                borderRadius: BorderRadius.circular(5),
+                child: SizedBox(
+                  height: 8,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: math.max(1, (internetRatio * 100).round()),
+                        child: Container(color: AppColors.gpCyanPrimary),
+                      ),
+                      const SizedBox(width: 2),
+                      Expanded(
+                        flex: math.max(1, (minuteRatio * 100).round()),
+                        child: Container(color: AppColors.gpGreenAccent),
+                      ),
+                      const SizedBox(width: 2),
+                      Expanded(
+                        flex: math.max(1, (smsRatio * 100).round()),
+                        child: Container(color: AppColors.gpOrangeAccent),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              _BankAllowanceRow(
+                icon: CupertinoIcons.wifi,
+                label: 'Internet Data',
+                valueText: '$dataRemainingGb GB',
+                subText: 'of $totalDataGb GB  |  ${balanceInfo.internetExpiry}',
+                progress: internetRatio,
+                tint: AppColors.gpCyanPrimary,
+              ),
+              Divider(
+                height: 22,
+                color: scheme.outlineVariant.withValues(alpha: 0.45),
+              ),
+              _BankAllowanceRow(
+                icon: CupertinoIcons.phone,
+                label: 'Voice Minutes',
+                valueText: '${balanceInfo.minutesRemaining} min',
+                subText:
+                    'of ${balanceInfo.totalMinutes} min  |  ${balanceInfo.minutesExpiry}',
+                progress: minuteRatio,
+                tint: AppColors.gpGreenAccent,
+              ),
+              Divider(
+                height: 22,
+                color: scheme.outlineVariant.withValues(alpha: 0.45),
+              ),
+              _BankAllowanceRow(
+                icon: CupertinoIcons.chat_bubble_2,
+                label: 'SMS Bundle',
+                valueText: '${balanceInfo.smsRemaining}',
+                subText:
+                    'of ${balanceInfo.totalSms} SMS  |  ${balanceInfo.smsExpiry}',
+                progress: smsRatio,
+                tint: AppColors.gpOrangeAccent,
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-class _UsageMetricCard extends StatelessWidget {
-  const _UsageMetricCard({
-    required this.title,
-    required this.valueText,
-    required this.totalText,
-    required this.expiryText,
-    required this.progress,
-    required this.progressColor,
+class _BankAllowanceRow extends StatelessWidget {
+  const _BankAllowanceRow({
     required this.icon,
+    required this.label,
+    required this.valueText,
+    required this.subText,
+    required this.progress,
+    required this.tint,
   });
 
-  final String title;
-  final String valueText;
-  final String totalText;
-  final String expiryText;
-  final double progress;
-  final Color progressColor;
   final IconData icon;
+  final String label;
+  final String valueText;
+  final String subText;
+  final double progress;
+  final Color tint;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final pct = (progress * 100).round();
 
-    return WalletSurfaceCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: scheme.onSurfaceVariant,
+    return Column(
+      children: [
+        Row(
+          children: [
+            WalletIconBadge(icon: icon, tint: tint, size: 36),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    subText,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.0, end: progress),
-            duration: const Duration(milliseconds: 700),
-            builder: (context, animatedProgress, _) {
-              return SizedBox(
-                width: 66,
-                height: 66,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    CustomPaint(
-                      size: const Size(66, 66),
-                      painter: _GaugeTrackPainter(
-                        color: progressColor,
-                        progress: animatedProgress,
-                      ),
-                    ),
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: progressColor.withValues(alpha: 0.12),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(icon, color: progressColor, size: 18),
-                    ),
-                  ],
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  valueText,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
-              );
-            },
-          ),
-          const SizedBox(height: 10),
-          Text(
-            valueText,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.bold,
+                Text(
+                  '$pct% left',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: tint,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          Text(
-            totalText,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            expiryText,
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontSize: 10,
-              color: scheme.primary,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.0, end: progress),
+          duration: const Duration(milliseconds: 550),
+          builder: (context, val, _) {
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: LinearProgressIndicator(
+                value: val,
+                minHeight: 4.5,
+                color: tint,
+                backgroundColor: tint.withValues(alpha: 0.13),
+              ),
+            );
+          },
+        ),
+      ],
     );
   }
-}
-
-class _GaugeTrackPainter extends CustomPainter {
-  const _GaugeTrackPainter({required this.color, required this.progress});
-
-  final Color color;
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.shortestSide / 2 - 3.25;
-
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..color = color.withValues(alpha: 0.14)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 6.0,
-    );
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
-      -math.pi / 2,
-      2 * math.pi * progress.clamp(0.0, 1.0),
-      false,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = 6.0,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _GaugeTrackPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.color != color;
 }
 
 class _QuickServices extends StatelessWidget {
@@ -1093,7 +1287,7 @@ class _QuickServices extends StatelessWidget {
       id: 'points',
       title: 'GP Points',
       iconName: 'Stars',
-      badgeText: '2.4K',
+      badgeText: '6 Lvls',
     ),
     QuickAction(
       id: 'emergency',
@@ -1111,7 +1305,7 @@ class _QuickServices extends StatelessWidget {
     ),
     QuickAction(
       id: 'roaming',
-      title: 'Roaming',
+      title: 'Roaming & eSIM',
       iconName: 'Public',
       badgeText: '5G',
     ),
@@ -1140,8 +1334,8 @@ class _QuickServices extends StatelessWidget {
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 4,
             crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            mainAxisExtent: 104,
+            mainAxisSpacing: 12,
+            mainAxisExtent: 98,
           ),
           itemBuilder: (context, index) {
             final action = display[index];
@@ -1173,51 +1367,50 @@ class _QuickServiceTileState extends State<_QuickServiceTile> {
     switch (iconName.toLowerCase()) {
       case 'tune':
       case 'flexiplan':
-        return Icons.tune_rounded;
+        return CupertinoIcons.slider_horizontal_3;
       case 'cardgiftcard':
       case 'gift':
-        return Icons.card_giftcard_rounded;
+        return CupertinoIcons.gift;
       case 'swaphoriz':
       case 'swap_horiz':
       case 'transfer':
-        return Icons.swap_horiz_rounded;
+        return CupertinoIcons.arrow_right_arrow_left;
       case 'language':
       case 'internet':
       case 'wifi':
-        return Icons.language_rounded;
+        return CupertinoIcons.wifi;
       case 'history':
-        return Icons.history_rounded;
+        return CupertinoIcons.clock;
       case 'stars':
       case 'star':
       case 'points':
-        return Icons.star_rounded;
+        return CupertinoIcons.star;
       case 'accountbalancewallet':
       case 'wallet':
       case 'emergency':
       case 'creditcard':
-        return Icons.account_balance_wallet_rounded;
+        return CupertinoIcons.creditcard;
       case 'localoffer':
       case 'offers':
-        return Icons.local_offer_rounded;
+        return CupertinoIcons.tag;
       case 'call':
       case 'minute':
-        return Icons.call_rounded;
+        return CupertinoIcons.phone;
       case 'gridon':
       case 'services':
       case 'vas':
-        return Icons.grid_on_rounded;
+        return CupertinoIcons.square_grid_2x2;
       case 'receipt':
       case 'bills':
-        return Icons.receipt_long_rounded;
+        return CupertinoIcons.bolt_circle;
       case 'public':
       case 'roaming':
-        return Icons.public_rounded;
+        return CupertinoIcons.globe;
       default:
-        return Icons.widgets_rounded;
+        return CupertinoIcons.squares_below_rectangle;
     }
   }
 
-  // Comfortable, less-saturated natural icon tints
   Color _tintFor(String actionId) {
     switch (actionId.toLowerCase()) {
       case 'flexiplan':
@@ -1266,13 +1459,12 @@ class _QuickServiceTileState extends State<_QuickServiceTile> {
         duration: const Duration(milliseconds: 140),
         curve: Curves.easeOutCubic,
         child: Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: scheme.surface,
-            border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: 0.65),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          decoration: ShapeDecoration(
+            shape: ContinuousRectangleBorder(
+              borderRadius: BorderRadius.circular(32),
             ),
+            color: scheme.surface.withValues(alpha: 0.92),
           ),
           child: Stack(
             children: [
@@ -1280,7 +1472,7 @@ class _QuickServiceTileState extends State<_QuickServiceTile> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    WalletIconBadge(icon: icon, tint: tint, size: 40),
+                    WalletIconBadge(icon: icon, tint: tint, size: 42),
                     const SizedBox(height: 6),
                     Text(
                       widget.action.title,
@@ -1297,16 +1489,18 @@ class _QuickServiceTileState extends State<_QuickServiceTile> {
               ),
               if (widget.action.badgeText != null)
                 Positioned(
-                  right: 0,
+                  right: 2,
                   top: 0,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 5,
-                      vertical: 1,
+                      vertical: 1.5,
                     ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(7),
-                      color: tint.withValues(alpha: 0.85),
+                    decoration: ShapeDecoration(
+                      shape: ContinuousRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      color: tint.withValues(alpha: 0.9),
                     ),
                     child: Text(
                       widget.action.badgeText!,
@@ -1322,6 +1516,98 @@ class _QuickServiceTileState extends State<_QuickServiceTile> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _NetworkCareHighlightCard extends StatelessWidget {
+  const _NetworkCareHighlightCard({
+    required this.onOpenDiagnostics,
+    required this.onOpenRoaming,
+  });
+
+  final VoidCallback onOpenDiagnostics;
+  final VoidCallback onOpenRoaming;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Row(
+      children: [
+        Expanded(
+          child: WalletSurfaceCard(
+            onTap: onOpenDiagnostics,
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                const WalletIconBadge(
+                  icon: CupertinoIcons.speedometer,
+                  tint: AppColors.gpGreenAccent,
+                  size: 38,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '5G Speed Test',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        'Diagnostics',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: WalletSurfaceCard(
+            onTap: onOpenRoaming,
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                const WalletIconBadge(
+                  icon: CupertinoIcons.qrcode,
+                  tint: AppColors.walletPurpleAccent,
+                  size: 38,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Digital eSIM',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        '& Roaming',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1369,8 +1655,14 @@ class _MyGpAiAgentFabState extends State<_MyGpAiAgentFab>
               horizontal: 15,
               vertical: 11,
             ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
+            decoration: ShapeDecoration(
+              shape: ContinuousRectangleBorder(
+                borderRadius: BorderRadius.circular(36),
+                side: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.28),
+                  width: 0.9,
+                ),
+              ),
               gradient: const LinearGradient(
                 colors: [
                   AppColors.walletNavyDeep,
@@ -1378,11 +1670,7 @@ class _MyGpAiAgentFabState extends State<_MyGpAiAgentFab>
                   AppColors.walletBlueElectric,
                 ],
               ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.28),
-                width: 1.0,
-              ),
-              boxShadow: [
+              shadows: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.22),
                   blurRadius: 12,
@@ -1404,9 +1692,9 @@ class _MyGpAiAgentFabState extends State<_MyGpAiAgentFab>
                         painter: _FabOrbitPainter(phase: phase),
                       ),
                       const Icon(
-                        Icons.auto_awesome_rounded,
+                        CupertinoIcons.sparkles,
                         color: Colors.white,
-                        size: 14,
+                        size: 13,
                       ),
                     ],
                   ),
@@ -1515,17 +1803,19 @@ class _FlashDealBannerState extends State<_FlashDealBanner> {
                   horizontal: 10,
                   vertical: 4,
                 ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
+                decoration: ShapeDecoration(
+                  shape: ContinuousRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   color: Colors.white.withValues(alpha: 0.16),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(
-                      Icons.bolt_rounded,
+                      CupertinoIcons.bolt_fill,
                       color: AppColors.walletGoldAccent,
-                      size: 14,
+                      size: 13,
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -1576,8 +1866,8 @@ class _FlashDealBannerState extends State<_FlashDealBanner> {
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: const Color(0xFF1D1D1F),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                  shape: ContinuousRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
                   ),
                 ),
                 child: const Text(
@@ -1633,7 +1923,7 @@ class _PromoOffersCarousel extends StatelessWidget {
               TextButton.icon(
                 onPressed: onSeeAllClick,
                 iconAlignment: IconAlignment.end,
-                icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                icon: const Icon(CupertinoIcons.chevron_right, size: 14),
                 label: Text(
                   'All Offers',
                   style: theme.textTheme.labelMedium?.copyWith(
@@ -1673,8 +1963,10 @@ class _PromoOffersCarousel extends StatelessWidget {
                               horizontal: 8,
                               vertical: 3,
                             ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(8),
+                            decoration: ShapeDecoration(
+                              shape: ContinuousRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
                               color: Colors.white.withValues(alpha: 0.16),
                             ),
                             child: Text(
@@ -1686,9 +1978,9 @@ class _PromoOffersCarousel extends StatelessWidget {
                             ),
                           ),
                           Icon(
-                            Icons.arrow_forward_rounded,
+                            CupertinoIcons.arrow_right,
                             color: Colors.white.withValues(alpha: 0.80),
-                            size: 16,
+                            size: 15,
                           ),
                         ],
                       ),
@@ -1743,7 +2035,7 @@ class _DailyBonusAndRewardsCard extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         icon: const Icon(
-          Icons.check_circle_rounded,
+          CupertinoIcons.checkmark_alt_circle_fill,
           color: AppColors.gpGreenAccent,
         ),
         title: const Text('Daily Bonus'),
@@ -1770,7 +2062,7 @@ class _DailyBonusAndRewardsCard extends StatelessWidget {
           Row(
             children: [
               const WalletIconBadge(
-                icon: Icons.casino_rounded,
+                icon: CupertinoIcons.gift_fill,
                 tint: AppColors.gpGreenAccent,
                 size: 42,
               ),
@@ -1786,7 +2078,7 @@ class _DailyBonusAndRewardsCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '$starStatus  |  $gpPoints GP Points',
+                      '$starStatus  |  $gpPoints GP Points (6 Levels)',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: AppColors.walletGoldAccent,
                       ),
@@ -1810,8 +2102,8 @@ class _DailyBonusAndRewardsCard extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.gpGreenAccent,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                    shape: ContinuousRectangleBorder(
+                      borderRadius: BorderRadius.circular(22),
                     ),
                   ),
                   child: Text(
@@ -1827,12 +2119,12 @@ class _DailyBonusAndRewardsCard extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: scheme.primaryContainer,
                     foregroundColor: scheme.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                    shape: ContinuousRectangleBorder(
+                      borderRadius: BorderRadius.circular(22),
                     ),
                   ),
                   child: const Text(
-                    'Redeem Points',
+                    'Levels & Redeem',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -1861,6 +2153,13 @@ class _LifestyleSpotlightSection extends StatelessWidget {
     AppColors.walletPurpleAccent,
     AppColors.softSlateTint,
   ];
+  static const _icons = [
+    CupertinoIcons.play_rectangle,
+    CupertinoIcons.film,
+    CupertinoIcons.bolt_circle,
+    CupertinoIcons.sportscourt,
+    CupertinoIcons.heart,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -1884,7 +2183,7 @@ class _LifestyleSpotlightSection extends StatelessWidget {
               TextButton.icon(
                 onPressed: onOpenHubClick,
                 iconAlignment: IconAlignment.end,
-                icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                icon: const Icon(CupertinoIcons.chevron_right, size: 14),
                 label: Text(
                   'Explore',
                   style: theme.textTheme.labelMedium?.copyWith(
@@ -1907,6 +2206,7 @@ class _LifestyleSpotlightSection extends StatelessWidget {
             itemBuilder: (context, index) {
               final item = spotlight[index];
               final color = _colors[index % _colors.length];
+              final icon = _icons[index % _icons.length];
               return SizedBox(
                 width: 172,
                 child: WalletSurfaceCard(
@@ -1920,7 +2220,7 @@ class _LifestyleSpotlightSection extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           WalletIconBadge(
-                            icon: Icons.explore_rounded,
+                            icon: icon,
                             tint: color,
                             size: 38,
                           ),
@@ -1930,8 +2230,10 @@ class _LifestyleSpotlightSection extends StatelessWidget {
                                 horizontal: 6,
                                 vertical: 2,
                               ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(7),
+                              decoration: ShapeDecoration(
+                                shape: ContinuousRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
                                 color: color.withValues(alpha: 0.85),
                               ),
                               child: Text(
@@ -2003,7 +2305,7 @@ class _RecentActivityPreview extends StatelessWidget {
             TextButton.icon(
               onPressed: onSeeAllClick,
               iconAlignment: IconAlignment.end,
-              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+              icon: const Icon(CupertinoIcons.chevron_right, size: 14),
               label: Text(
                 'See All',
                 style: theme.textTheme.labelMedium?.copyWith(
@@ -2038,8 +2340,8 @@ class _RecentActivityPreview extends StatelessWidget {
                         children: [
                           WalletIconBadge(
                             icon: tx.type == TransactionType.giftSent
-                                ? Icons.card_giftcard_rounded
-                                : Icons.history_rounded,
+                                ? CupertinoIcons.gift
+                                : CupertinoIcons.clock,
                             tint: isCredit
                                 ? AppColors.gpGreenAccent
                                 : AppColors.gpCyanPrimary,
@@ -2073,6 +2375,9 @@ class _RecentActivityPreview extends StatelessWidget {
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: amountColor,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                         ],
@@ -2129,7 +2434,7 @@ class _FeaturedPacksSection extends StatelessWidget {
             TextButton.icon(
               onPressed: onSeeAllClick,
               iconAlignment: IconAlignment.end,
-              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+              icon: const Icon(CupertinoIcons.chevron_right, size: 14),
               label: Text(
                 'See All',
                 style: theme.textTheme.labelMedium?.copyWith(
@@ -2160,8 +2465,10 @@ class _FeaturedPacksSection extends StatelessWidget {
                               horizontal: 8,
                               vertical: 2,
                             ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(8),
+                            decoration: ShapeDecoration(
+                              shape: ContinuousRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
                               color: scheme.primaryContainer,
                             ),
                             child: Text(
@@ -2211,7 +2518,7 @@ class _FeaturedPacksSection extends StatelessWidget {
                   IconButton(
                     onPressed: () => onGiftPackClick(pack.id),
                     icon: const Icon(
-                      Icons.card_giftcard_rounded,
+                      CupertinoIcons.gift,
                       color: AppColors.gpOrangeAccent,
                     ),
                     tooltip: 'Gift Pack',
@@ -2267,7 +2574,7 @@ class _ReferAndEarnCard extends StatelessWidget {
       child: Row(
         children: [
           const WalletIconBadge(
-            icon: Icons.share_rounded,
+            icon: CupertinoIcons.person_2,
             tint: AppColors.walletPurpleAccent,
             size: 42,
           ),
@@ -2308,6 +2615,7 @@ class _ReferAndEarnCard extends StatelessWidget {
   }
 }
 
+// Reverted rounded top-corner bottom bar with 3-bar corner Menu tab
 class _MyGpBottomNavBar extends StatelessWidget {
   const _MyGpBottomNavBar({
     required this.selectedTab,
@@ -2319,79 +2627,62 @@ class _MyGpBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     const items = [
-      (
-        label: 'Home',
-        icon: Icons.home_outlined,
-        activeIcon: Icons.home_rounded,
-      ),
-      (
-        label: 'Offers',
-        icon: Icons.local_offer_outlined,
-        activeIcon: Icons.local_offer_rounded,
-      ),
-      (
-        label: 'Flexiplan',
-        icon: Icons.tune_rounded,
-        activeIcon: Icons.tune_rounded,
-      ),
+      (label: 'Home', icon: CupertinoIcons.house_fill),
+      (label: 'Offers', icon: CupertinoIcons.tag_fill),
+      (label: 'Flexiplan', icon: CupertinoIcons.slider_horizontal_3),
+      (label: 'Lifestyle', icon: CupertinoIcons.compass_fill),
+      (label: 'Menu', icon: Icons.menu_rounded),
     ];
 
     final activeIndex = selectedTab.clamp(0, items.length - 1);
 
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surface.withValues(alpha: isDark ? 0.96 : 0.98),
-        borderRadius: BorderRadius.zero,
+        color: scheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
         border: Border(
           top: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: isDark ? 0.75 : 0.8),
-            width: 0.6,
+            color: scheme.outlineVariant.withValues(alpha: 0.55),
+            width: 0.8,
           ),
         ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 60,
-          child: Row(
-            children: List.generate(items.length, (i) {
-              final item = items[i];
-              final selected = activeIndex == i;
-              final tint = selected ? scheme.primary : scheme.onSurfaceVariant;
-
-              return Expanded(
-                child: InkWell(
-                  onTap: () => onTabSelected(i),
-                  splashColor: Colors.transparent,
-                  highlightColor: scheme.primary.withValues(alpha: 0.06),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        selected ? item.activeIcon : item.icon,
-                        size: 22,
-                        color: tint,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        item.label,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontSize: 11,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                          color: tint,
-                        ),
-                      ),
-                    ],
-                  ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 12,
+                  offset: const Offset(0, -3),
                 ),
-              );
-            }),
-          ),
+              ],
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        child: NavigationBar(
+          selectedIndex: activeIndex,
+          onDestinationSelected: onTabSelected,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          indicatorColor: scheme.primaryContainer,
+          destinations: List.generate(items.length, (i) {
+            final item = items[i];
+            final selected = activeIndex == i;
+            return NavigationDestination(
+              icon: AnimatedScale(
+                scale: selected ? 1.15 : 1.0,
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutBack,
+                child: Icon(
+                  item.icon,
+                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                ),
+              ),
+              label: item.label,
+            );
+          }),
         ),
       ),
     );

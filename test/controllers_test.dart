@@ -78,30 +78,31 @@ void main() {
       expect(controller.state.user, isNotNull);
     });
 
-    test('signUp mode validates name and creates new user on verifyOtp',
+    test('verifyOtp auto-registers new number and recognizes existing number',
         () async {
-      controller.selectAuthMode(AuthEntryMode.signUp);
       controller.onPhoneNumberChanged('01799887766');
       await controller.sendOtp();
-
-      expect(controller.state.isOtpSent, isFalse);
-      expect(controller.state.errorMessage, isNotNull);
-
-      controller.onFullNameChanged('Nadia Rahman');
-      controller.onEmailChanged('nadia@mygp.com');
-      controller.onUserTypeChanged('Postpaid');
-      await controller.sendOtp();
-
       expect(controller.state.isOtpSent, isTrue);
 
       controller.onOtpCodeChanged('1234');
       await controller.verifyOtp();
 
       expect(controller.state.isLoggedIn, isTrue);
-      expect(controller.state.user?.name, 'Nadia Rahman');
-      expect(controller.state.user?.email, 'nadia@mygp.com');
-      expect(controller.state.user?.userType, 'Postpaid');
-      expect(controller.state.user?.profileCompleted, isTrue);
+      expect(controller.state.isNewUser, isTrue);
+      expect(controller.state.user?.phoneNumber, '01799887766');
+      expect(controller.state.user?.starStatus, 'Silver Star');
+      expect(controller.state.user?.gpPoints, 500);
+
+      controller.logout();
+      controller.onPhoneNumberChanged('01712345678');
+      await controller.sendOtp();
+      controller.onOtpCodeChanged('1234');
+      await controller.verifyOtp();
+
+      expect(controller.state.isLoggedIn, isTrue);
+      expect(controller.state.isNewUser, isFalse);
+      expect(controller.state.user?.name, 'Arafat Hossain');
+      expect(controller.state.user?.starStatus, 'Platinum Star');
     });
 
     test('checkBiometrics updates biometricCapability state', () async {
@@ -327,6 +328,36 @@ void main() {
       expect(updatedUser.autoPayEnabled, isTrue);
       expect(updatedUser.profileCompleted, isTrue);
       expect(updatedUser.gpPoints, initialPoints + 100);
+    });
+
+    test('payUtilityBill, activateRoamingPack, and toggleEsimProfile work',
+        () async {
+      await controller.loadHomeData();
+      final startBal = controller.state.balanceInfo.mainBalanceBdt;
+
+      final billRes = controller.payUtilityBill(
+        biller: 'DESCO Prepaid',
+        accountNumber: '44901283',
+        amountBdt: 80.0,
+      );
+      expect(billRes.isSuccess, isTrue);
+      expect(
+        controller.state.balanceInfo.mainBalanceBdt,
+        closeTo(startBal - 80.0, 0.01),
+      );
+
+      final esimRes = controller.toggleEsimProfile();
+      expect(esimRes.isSuccess, isTrue);
+      expect(controller.state.esimActive, isTrue);
+
+      final roamRes = controller.activateRoamingPack(
+        country: 'UAE',
+        packTitle: 'Dubai Travel 3 GB Pass',
+        priceBdt: 50.0,
+      );
+      expect(roamRes.isSuccess, isTrue);
+      expect(controller.state.roamingEnabled, isTrue);
+      expect(controller.state.roamingCountry, 'UAE');
     });
   });
 }

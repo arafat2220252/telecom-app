@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../theme/app_theme.dart';
 
@@ -33,28 +34,30 @@ class WalletTopBar extends StatelessWidget {
               child: Container(
                 width: 42,
                 height: 42,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: scheme.surface,
-                  border: Border.all(
-                    color: scheme.outlineVariant.withValues(
-                      alpha: isDark ? 0.9 : 0.75,
+                decoration: ShapeDecoration(
+                  shape: ContinuousRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    side: BorderSide(
+                      color: scheme.outlineVariant.withValues(
+                        alpha: isDark ? 0.85 : 0.65,
+                      ),
+                      width: 0.9,
                     ),
-                    width: 1.0,
                   ),
-                  boxShadow: isDark
+                  color: scheme.surface,
+                  shadows: isDark
                       ? null
                       : [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
+                            color: Colors.black.withValues(alpha: 0.04),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
                         ],
                 ),
                 child: Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  size: 17,
+                  CupertinoIcons.chevron_back,
+                  size: 19,
                   color: scheme.onSurface,
                 ),
               ),
@@ -118,26 +121,30 @@ class WalletSurfaceCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
     final resolvedBorder = borderColor ??
-        scheme.outlineVariant.withValues(alpha: isDark ? 0.75 : 0.65);
+        scheme.outlineVariant.withValues(alpha: isDark ? 0.72 : 0.60);
+
+    final shape = ContinuousRectangleBorder(
+      borderRadius: BorderRadius.circular(borderRadius * 2.1),
+      side: BorderSide(color: resolvedBorder, width: 0.9),
+    );
 
     final cardContent = Container(
       width: double.infinity,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(borderRadius),
-        border: Border.all(color: resolvedBorder, width: 1.0),
-        boxShadow: isDark
+        shape: shape,
+        shadows: isDark
             ? null
             : [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 10,
+                  color: Colors.black.withValues(alpha: 0.035),
+                  blurRadius: 12,
                   offset: const Offset(0, 3),
                 ),
               ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
+      child: ClipPath(
+        clipper: ShapeBorderClipper(shape: shape),
         child: padding != null ? Padding(padding: padding!, child: child) : child,
       ),
     );
@@ -196,21 +203,24 @@ class _WalletGradientCardState extends State<WalletGradientCard>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final shape = ContinuousRectangleBorder(
+      borderRadius: BorderRadius.circular(48),
+      side: BorderSide(
+        color: Colors.white.withValues(alpha: isDark ? 0.16 : 0.24),
+        width: 0.9,
+      ),
+    );
 
     final card = Container(
       width: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
+      decoration: ShapeDecoration(
+        shape: shape,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: widget.colors,
         ),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: isDark ? 0.16 : 0.24),
-          width: 1.0,
-        ),
-        boxShadow: isDark
+        shadows: isDark
             ? null
             : [
                 BoxShadow(
@@ -220,8 +230,8 @@ class _WalletGradientCardState extends State<WalletGradientCard>
                 ),
               ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
+      child: ClipPath(
+        clipper: ShapeBorderClipper(shape: shape),
         child: Stack(
           children: [
             Positioned.fill(
@@ -317,37 +327,205 @@ class WalletIconBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isLightTint = tint == Colors.white;
-    final corner = size * 0.30;
-    final bgColor = isLightTint
-        ? Colors.white.withValues(alpha: 0.18)
-        : tint.withValues(alpha: isDark ? 0.16 : 0.11);
-    final borderColor = isLightTint
-        ? Colors.white.withValues(alpha: 0.30)
-        : tint.withValues(alpha: isDark ? 0.28 : 0.18);
+    final squircleRadius = size * 0.56;
+    final topColor = isLightTint
+        ? Colors.white.withValues(alpha: 0.22)
+        : tint.withValues(alpha: isDark ? 0.22 : 0.13);
+    final bottomColor = isLightTint
+        ? Colors.white.withValues(alpha: 0.12)
+        : tint.withValues(alpha: isDark ? 0.12 : 0.06);
     final iconColor = isLightTint
         ? Colors.white
         : Color.lerp(
             tint,
-            isDark ? Colors.white : const Color(0xFF2B2E33),
-            isDark ? 0.18 : 0.10,
+            isDark ? Colors.white : const Color(0xFF1D1D1F),
+            isDark ? 0.22 : 0.12,
           )!;
 
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(corner),
-        color: bgColor,
-        border: Border.all(color: borderColor, width: 1.0),
+      decoration: ShapeDecoration(
+        shape: ContinuousRectangleBorder(
+          borderRadius: BorderRadius.circular(squircleRadius),
+        ),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [topColor, bottomColor],
+        ),
       ),
       alignment: Alignment.center,
       child: Icon(
         icon,
-        size: size * 0.50,
+        size: size * 0.48,
         color: iconColor,
       ),
     );
   }
+}
+
+class PaymentWalletLogo extends StatelessWidget {
+  const PaymentWalletLogo({
+    super.key,
+    required this.method,
+    this.size = 36,
+  });
+
+  final String method;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final lower = method.toLowerCase();
+    final Color bgColor;
+    if (lower.contains('bkash')) {
+      bgColor = const Color(0xFFC92863);
+    } else if (lower.contains('nagad')) {
+      bgColor = const Color(0xFFD95829);
+    } else if (lower.contains('rocket')) {
+      bgColor = const Color(0xFF722F86);
+    } else if (lower.contains('visa') || lower.contains('card')) {
+      bgColor = const Color(0xFF212B42);
+    } else {
+      bgColor = AppColors.gpPrimaryLight;
+    }
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: ShapeDecoration(
+        shape: ContinuousRectangleBorder(
+          borderRadius: BorderRadius.circular(size * 0.56),
+        ),
+        color: bgColor,
+      ),
+      child: CustomPaint(
+        painter: _WalletBrandPainter(methodKey: lower),
+      ),
+    );
+  }
+}
+
+class _WalletBrandPainter extends CustomPainter {
+  const _WalletBrandPainter({required this.methodKey});
+
+  final String methodKey;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    if (methodKey.contains('bkash')) {
+      // Origami bird wing emblem
+      final wing1 = Path()
+        ..moveTo(w * 0.24, h * 0.54)
+        ..lineTo(w * 0.52, h * 0.24)
+        ..lineTo(w * 0.62, h * 0.52)
+        ..close();
+      final wing2 = Path()
+        ..moveTo(w * 0.44, h * 0.54)
+        ..lineTo(w * 0.78, h * 0.40)
+        ..lineTo(w * 0.58, h * 0.76)
+        ..close();
+      canvas.drawPath(
+        wing1,
+        Paint()..color = Colors.white.withValues(alpha: 0.95),
+      );
+      canvas.drawPath(
+        wing2,
+        Paint()..color = Colors.white.withValues(alpha: 0.72),
+      );
+      return;
+    }
+
+    if (methodKey.contains('nagad')) {
+      // Radiant circular crest
+      final center = Offset(w * 0.5, h * 0.5);
+      canvas.drawCircle(
+        center,
+        w * 0.28,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.25)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.08,
+      );
+      final flame = Path()
+        ..moveTo(w * 0.50, h * 0.24)
+        ..quadraticBezierTo(w * 0.74, h * 0.44, w * 0.54, h * 0.74)
+        ..quadraticBezierTo(w * 0.30, h * 0.56, w * 0.50, h * 0.24);
+      canvas.drawPath(flame, Paint()..color = Colors.white);
+      return;
+    }
+
+    if (methodKey.contains('rocket')) {
+      // Sleek orbital rocket
+      canvas.drawArc(
+        Rect.fromCenter(
+          center: Offset(w * 0.5, h * 0.52),
+          width: w * 0.68,
+          height: h * 0.42,
+        ),
+        -0.4,
+        3.9,
+        false,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.45)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.06,
+      );
+      final body = Path()
+        ..moveTo(w * 0.50, h * 0.22)
+        ..quadraticBezierTo(w * 0.65, h * 0.44, w * 0.58, h * 0.72)
+        ..lineTo(w * 0.42, h * 0.72)
+        ..quadraticBezierTo(w * 0.35, h * 0.44, w * 0.50, h * 0.22);
+      canvas.drawPath(body, Paint()..color = Colors.white);
+      return;
+    }
+
+    if (methodKey.contains('visa') || methodKey.contains('card')) {
+      // Overlapping dual card circles
+      canvas.drawCircle(
+        Offset(w * 0.40, h * 0.50),
+        w * 0.20,
+        Paint()..color = const Color(0xFFD94A3D),
+      );
+      canvas.drawCircle(
+        Offset(w * 0.60, h * 0.50),
+        w * 0.20,
+        Paint()..color = const Color(0xFFE09F3E).withValues(alpha: 0.88),
+      );
+      return;
+    }
+
+    // GPAY wave & emblem
+    final ringPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.35)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.07;
+    canvas.drawCircle(Offset(w * 0.5, h * 0.5), w * 0.30, ringPaint);
+    final gpPainter = TextPainter(
+      text: TextSpan(
+        text: 'GP',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: w * 0.34,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.4,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    gpPainter.paint(
+      canvas,
+      Offset((w - gpPainter.width) / 2, (h - gpPainter.height) / 2),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _WalletBrandPainter oldDelegate) =>
+      oldDelegate.methodKey != methodKey;
 }
 
 class WalletPillAction extends StatelessWidget {
@@ -374,19 +552,21 @@ class WalletPillAction extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.22),
-            width: 0.9,
+          shape: ContinuousRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+            side: BorderSide(
+              color: Colors.white.withValues(alpha: 0.22),
+              width: 0.8,
+            ),
           ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: contentColor, size: 17),
+            Icon(icon, color: contentColor, size: 16),
             const SizedBox(width: 6),
             Flexible(
               child: Text(

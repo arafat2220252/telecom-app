@@ -5,6 +5,7 @@ import 'package:mygp/controllers/home_controller.dart';
 import 'package:mygp/main.dart';
 import 'package:mygp/services/biometric_auth_service.dart';
 import 'package:mygp/theme/app_theme.dart';
+import 'package:mygp/ui/screens/gp_points_screen.dart';
 import 'package:mygp/ui/screens/home_screen.dart';
 
 class _TestBiometricAuthService implements BiometricAuthService {
@@ -30,7 +31,7 @@ class _TestBiometricAuthService implements BiometricAuthService {
 
 void main() {
   testWidgets(
-      'Entry screen shows separate Log In and Sign Up options without Quick Demo or 3D text',
+      'Single-page login supports 1 phone number OTP login and auto-signup without popups',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MyGpApp(
@@ -47,88 +48,47 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('myGP'), findsOneWidget);
-    expect(find.text('Log In'), findsOneWidget);
-    expect(find.text('Sign Up'), findsOneWidget);
-    expect(find.textContaining('Quick Demo'), findsNothing);
-    expect(find.textContaining('3D'), findsNothing);
-    expect(find.textContaining('Wallet'), findsNothing);
-
-    await tester.tap(find.text('Log In'));
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.text('Log In to myGP'), findsOneWidget);
+    expect(find.text('Log In or Sign Up'), findsOneWidget);
     expect(find.text('Continue with OTP'), findsOneWidget);
     expect(find.text('Fingerprint'), findsOneWidget);
     expect(find.text('Face ID'), findsOneWidget);
 
-    await tester.tap(find.text('Back'));
-    await tester.pump(const Duration(milliseconds: 400));
-
-    await tester.tap(find.text('Sign Up'));
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.text('Create myGP Account'), findsOneWidget);
-    expect(find.text('Send Verification OTP'), findsOneWidget);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
-  });
-
-  testWidgets('Sign Up flow creates account and opens HomeScreen',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(
-      MyGpApp(
-        loginStepDelay: Duration.zero,
-        homeAsyncDelay: Duration.zero,
-        biometricService: _TestBiometricAuthService(
-          outcome: const BiometricAuthOutcome(
-            status: BiometricAuthStatus.cancelled,
-            message: 'Cancelled',
-          ),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 400));
-
-    await tester.tap(find.text('Sign Up'));
-    await tester.pump(const Duration(milliseconds: 400));
-
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Full Name'),
-      'Nadia Rahman',
-    );
     await tester.enterText(
       find.widgetWithText(TextField, 'Mobile Number'),
-      '01712345678',
+      '01799887766',
     );
     await tester.pump(const Duration(milliseconds: 200));
 
-    await tester.ensureVisible(find.text('Send Verification OTP'));
-    await tester.tap(find.text('Send Verification OTP'));
+    await tester.ensureVisible(find.text('Continue with OTP'));
+    await tester.tap(find.text('Continue with OTP'));
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('Create Account'), findsOneWidget);
+    expect(find.text('Verify OTP Code'), findsOneWidget);
+    expect(find.text('Verify & Continue'), findsOneWidget);
 
     await tester.enterText(
-      find.byType(TextField).last,
+      find.byKey(const Key('otp_hidden_input')),
       '1234',
     );
     await tester.pump(const Duration(milliseconds: 200));
 
-    await tester.ensureVisible(find.text('Create Account'));
-    await tester.tap(find.text('Create Account'));
+    await tester.ensureVisible(find.text('Verify & Continue'));
+    await tester.tap(find.text('Verify & Continue'));
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.textContaining('Nadia'), findsOneWidget);
+    expect(find.text('Usage Dashboard'), findsOneWidget);
+    expect(find.text('CYCLE ALLOWANCES'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Offers'), findsOneWidget);
     expect(find.text('Flexiplan'), findsOneWidget);
+    expect(find.text('Lifestyle'), findsOneWidget);
+    expect(find.text('Menu'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
 
-  testWidgets('Fingerprint unlock from Log In signs directly into HomeScreen',
+  testWidgets('Fingerprint unlock signs directly into HomeScreen with Menu tab',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MyGpApp(
@@ -144,26 +104,30 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 400));
 
-    await tester.tap(find.text('Log In'));
-    await tester.pump(const Duration(milliseconds: 400));
-
     await tester.ensureVisible(find.text('Fingerprint'));
     await tester.tap(find.text('Fingerprint'));
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('myGP'), findsOneWidget);
-    expect(find.text('Usage Dashboard'), findsOneWidget);
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Offers'), findsOneWidget);
-    expect(find.text('Flexiplan'), findsOneWidget);
-    expect(find.text('Lifestyle'), findsNothing);
-    expect(find.text('Menu'), findsNothing);
+    expect(find.text('TOP UP VIA'), findsOneWidget);
+    expect(find.text('bKash'), findsOneWidget);
+    expect(find.text('Nagad'), findsOneWidget);
+    expect(find.text('Rocket'), findsOneWidget);
+    expect(find.text('GPAY'), findsOneWidget);
+
+    // Open 3-bar Menu corner tab
+    await tester.tap(find.text('Menu'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('All Features & Menu'), findsOneWidget);
+    expect(find.text('5G Speed Test & Network Care'), findsOneWidget);
+    expect(find.text('Roaming & Digital eSIM'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
 
-  testWidgets('Not-enrolled biometric shows setup guidance dialog',
+  testWidgets('Not-enrolled biometric shows inline notice instead of popup',
       (WidgetTester tester) async {
     await tester.pumpWidget(
       MyGpApp(
@@ -184,14 +148,13 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 400));
 
-    await tester.tap(find.text('Log In'));
-    await tester.pump(const Duration(milliseconds: 400));
-
     await tester.ensureVisible(find.text('Face ID'));
     await tester.tap(find.text('Face ID'));
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('Face ID Setup Required'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byKey(const Key('login_inline_notice')), findsOneWidget);
+    expect(find.textContaining('Face ID setup required'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
@@ -214,8 +177,6 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 400));
 
-    await tester.tap(find.text('Log In'));
-    await tester.pump(const Duration(milliseconds: 400));
     await tester.ensureVisible(find.text('Fingerprint'));
     await tester.tap(find.text('Fingerprint'));
     await tester.pump(const Duration(milliseconds: 500));
@@ -239,7 +200,44 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('Home screen renders hero, usage gauges, services, and AI',
+  testWidgets('GP Points screen displays 6 loyalty levels',
+      (WidgetTester tester) async {
+    final homeController = HomeController(
+      asyncDelay: Duration.zero,
+      autoLoad: false,
+    );
+    addTearDown(homeController.dispose);
+    await homeController.loadHomeData();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MyGpTheme.light(),
+        home: GpPointsScreen(
+          gpPoints: homeController.state.user.gpPoints,
+          starStatus: homeController.state.user.starStatus,
+          rewards: homeController.state.rewardOffers,
+          onRedeemReward: homeController.redeemGpPoints,
+          onBack: () {},
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('GP Star Loyalty Levels'), findsOneWidget);
+    expect(find.text('L1 - Bronze Member'), findsOneWidget);
+    expect(find.text('L2 - Silver Star'), findsOneWidget);
+    expect(find.text('L3 - Gold Star'), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('L4 - Platinum Star'), findsOneWidget);
+    expect(find.text('L5 - Signature Black'), findsOneWidget);
+    expect(find.text('L6 - Diamond Elite'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('Home screen renders US-bank usage dashboard and services',
       (WidgetTester tester) async {
     final homeController = HomeController(
       asyncDelay: Duration.zero,
@@ -258,12 +256,17 @@ void main() {
           onToggleThemeMode: () {},
           onRefreshBalance: () {},
           onRechargeClick: () {},
+          onRechargeWithMethod: (_) {},
           onPackClick: (_) {},
           onGiftPackClick: (_) {},
           onSelectOfferCategory: homeController.selectOfferCategory,
           onPurchaseFlexiplan: homeController.purchaseFlexiplan,
           onClaimDailySpin: homeController.claimDailySpinBonus,
           onToggleLifestyle: homeController.toggleLifestyleSubscription,
+          onNavigateToAnalytics: () {},
+          onNavigateToNetworkCare: () {},
+          onNavigateToRoamingEsim: () {},
+          onNavigateToBillPay: () {},
           onNavigateToLifestyle: () {},
           onNavigateToBalanceTransfer: () {},
           onNavigateToFlexiplan: () {},
@@ -282,10 +285,10 @@ void main() {
 
     expect(find.text('myGP'), findsOneWidget);
     expect(find.text('Usage Dashboard'), findsOneWidget);
-    expect(find.textContaining('Profile Setup'), findsOneWidget);
+    expect(find.text('CYCLE ALLOWANCES'), findsOneWidget);
     expect(find.text('Ask AI'), findsOneWidget);
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -450));
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Quick Services'), findsOneWidget);
 

@@ -2,46 +2,30 @@ import 'package:flutter/foundation.dart';
 import '../models/user.dart';
 import '../services/biometric_auth_service.dart';
 
-enum AuthEntryMode {
-  choose,
-  login,
-  signUp,
-}
-
 class LoginState {
   const LoginState({
-    this.authMode = AuthEntryMode.choose,
-    this.fullName = '',
-    this.email = '',
-    this.userType = 'Prepaid',
     this.phoneNumber = '',
     this.otpCode = '',
     this.isOtpSent = false,
     this.isLoading = false,
     this.errorMessage,
     this.isLoggedIn = false,
+    this.isNewUser = false,
     this.user,
     this.biometricCapability,
   });
 
-  final AuthEntryMode authMode;
-  final String fullName;
-  final String email;
-  final String userType;
   final String phoneNumber;
   final String otpCode;
   final bool isOtpSent;
   final bool isLoading;
   final String? errorMessage;
   final bool isLoggedIn;
+  final bool isNewUser;
   final User? user;
   final BiometricCapability? biometricCapability;
 
   LoginState copyWith({
-    AuthEntryMode? authMode,
-    String? fullName,
-    String? email,
-    String? userType,
     String? phoneNumber,
     String? otpCode,
     bool? isOtpSent,
@@ -49,21 +33,19 @@ class LoginState {
     String? errorMessage,
     bool clearError = false,
     bool? isLoggedIn,
+    bool? isNewUser,
     User? user,
     bool clearUser = false,
     BiometricCapability? biometricCapability,
   }) {
     return LoginState(
-      authMode: authMode ?? this.authMode,
-      fullName: fullName ?? this.fullName,
-      email: email ?? this.email,
-      userType: userType ?? this.userType,
       phoneNumber: phoneNumber ?? this.phoneNumber,
       otpCode: otpCode ?? this.otpCode,
       isOtpSent: isOtpSent ?? this.isOtpSent,
       isLoading: isLoading ?? this.isLoading,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       isLoggedIn: isLoggedIn ?? this.isLoggedIn,
+      isNewUser: isNewUser ?? this.isNewUser,
       user: clearUser ? null : (user ?? this.user),
       biometricCapability: biometricCapability ?? this.biometricCapability,
     );
@@ -76,6 +58,11 @@ class LoginController extends ChangeNotifier {
     BiometricAuthService? biometricService,
   }) : _biometricService = biometricService ?? LocalBiometricAuthService();
 
+  static const Set<String> _existingDemoNumbers = {
+    '01700000000',
+    '01712345678',
+  };
+
   final Duration stepDelay;
   final BiometricAuthService _biometricService;
   LoginState _state = const LoginState();
@@ -87,31 +74,6 @@ class LoginController extends ChangeNotifier {
     _state = _state.copyWith(biometricCapability: capability);
     notifyListeners();
     return capability;
-  }
-
-  void selectAuthMode(AuthEntryMode mode) {
-    _state = _state.copyWith(
-      authMode: mode,
-      otpCode: '',
-      isOtpSent: false,
-      clearError: true,
-    );
-    notifyListeners();
-  }
-
-  void onFullNameChanged(String name) {
-    _state = _state.copyWith(fullName: name, clearError: true);
-    notifyListeners();
-  }
-
-  void onEmailChanged(String email) {
-    _state = _state.copyWith(email: email, clearError: true);
-    notifyListeners();
-  }
-
-  void onUserTypeChanged(String userType) {
-    _state = _state.copyWith(userType: userType, clearError: true);
-    notifyListeners();
   }
 
   void onPhoneNumberChanged(String newNumber) {
@@ -128,27 +90,16 @@ class LoginController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> sendOtp() async {
-    if (_state.authMode == AuthEntryMode.signUp) {
-      final cleanName = _state.fullName.trim();
-      final cleanEmail = _state.email.trim();
-      if (cleanName.length < 2) {
-        _state = _state.copyWith(
-          errorMessage: 'Please enter your full name (at least 2 characters)',
-        );
-        notifyListeners();
-        return;
-      }
-      if (cleanEmail.isNotEmpty &&
-          (!cleanEmail.contains('@') || !cleanEmail.contains('.'))) {
-        _state = _state.copyWith(
-          errorMessage: 'Please enter a valid email address',
-        );
-        notifyListeners();
-        return;
-      }
-    }
+  void editPhoneNumber() {
+    _state = _state.copyWith(
+      isOtpSent: false,
+      otpCode: '',
+      clearError: true,
+    );
+    notifyListeners();
+  }
 
+  Future<void> sendOtp() async {
     final phone = _state.phoneNumber;
     if (phone.length < 11) {
       _state = _state.copyWith(
@@ -190,22 +141,19 @@ class LoginController extends ChangeNotifier {
     }
 
     if (otp == '1234' || otp.length == 4) {
-      final isSignUp = _state.authMode == AuthEntryMode.signUp;
-      final cleanName = _state.fullName.trim();
-      final cleanEmail = _state.email.trim();
+      final isExisting = _existingDemoNumbers.contains(_state.phoneNumber);
       final user = User(
         phoneNumber: _state.phoneNumber,
-        name: (isSignUp && cleanName.isNotEmpty) ? cleanName : 'GP Customer',
-        email: isSignUp ? cleanEmail : '',
-        userType: isSignUp ? _state.userType : 'Prepaid',
-        starStatus: isSignUp ? 'Silver Star' : 'Platinum Star',
-        gpPoints: isSignUp ? 500 : 1250,
-        profileCompleted:
-            isSignUp && cleanName.isNotEmpty && cleanEmail.contains('@'),
+        name: isExisting ? 'Arafat Hossain' : 'GP Member',
+        userType: 'Prepaid',
+        starStatus: isExisting ? 'Platinum Star' : 'Silver Star',
+        gpPoints: isExisting ? 2450 : 500,
+        profileCompleted: isExisting,
       );
       _state = _state.copyWith(
         isLoading: false,
         isLoggedIn: true,
+        isNewUser: !isExisting,
         user: user,
       );
     } else {
@@ -238,12 +186,13 @@ class LoginController extends ChangeNotifier {
         name: 'Arafat Hossain',
         userType: 'Prepaid',
         starStatus: 'Platinum Star',
-        gpPoints: 1250,
+        gpPoints: 2450,
       );
       _state = _state.copyWith(
         phoneNumber: phone,
         isLoading: false,
         isLoggedIn: true,
+        isNewUser: false,
         user: user,
         clearError: true,
       );

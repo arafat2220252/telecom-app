@@ -41,6 +41,9 @@ class HomeState {
     this.selectedTab = 0,
     this.selectedOfferCategory,
     this.dailySpinClaimed = false,
+    this.esimActive = false,
+    this.roamingEnabled = false,
+    this.roamingCountry = 'Saudi Arabia',
     this.errorMessage,
   });
 
@@ -60,6 +63,9 @@ class HomeState {
   final int selectedTab;
   final PackCategory? selectedOfferCategory;
   final bool dailySpinClaimed;
+  final bool esimActive;
+  final bool roamingEnabled;
+  final String roamingCountry;
   final String? errorMessage;
 
   HomeState copyWith({
@@ -80,6 +86,9 @@ class HomeState {
     PackCategory? selectedOfferCategory,
     bool clearOfferCategory = false,
     bool? dailySpinClaimed,
+    bool? esimActive,
+    bool? roamingEnabled,
+    String? roamingCountry,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -102,6 +111,9 @@ class HomeState {
           ? null
           : (selectedOfferCategory ?? this.selectedOfferCategory),
       dailySpinClaimed: dailySpinClaimed ?? this.dailySpinClaimed,
+      esimActive: esimActive ?? this.esimActive,
+      roamingEnabled: roamingEnabled ?? this.roamingEnabled,
+      roamingCountry: roamingCountry ?? this.roamingCountry,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -488,10 +500,27 @@ class HomeController extends ChangeNotifier {
       RewardOffer(
         id: 'r4',
         title: 'Coffee & Cafe Tk 150 Voucher',
-        description: 'Platinum Star partner discount coupon at select cafes.',
+        description: 'Gold & Platinum Star partner discount at select cafes.',
         pointsCost: 1200,
         benefitText: 'Tk 150 Off',
         category: 'Partner',
+      ),
+      RewardOffer(
+        id: 'r5',
+        title: '5G Turbo Boost Pass',
+        description: 'Unlock 2 GB high-priority 5G NR speed for 48 hours.',
+        pointsCost: 350,
+        benefitText: '+2 GB 5G',
+        category: '5G Speed',
+        bonusDataMb: 2048.0,
+      ),
+      RewardOffer(
+        id: 'r6',
+        title: 'Global Roaming Tk 250 Credit',
+        description: 'Signature & Diamond travel discount on any roaming pack.',
+        pointsCost: 1800,
+        benefitText: 'Tk 250 Travel',
+        category: 'Roaming',
       ),
     ];
 
@@ -1100,6 +1129,110 @@ class HomeController extends ChangeNotifier {
 
     return ActionResult.success(
       'You won 100 MB Bonus Data + 25 GP Points!',
+    );
+  }
+
+  ActionResult payUtilityBill({
+    required String biller,
+    required String accountNumber,
+    required double amountBdt,
+  }) {
+    final cleanAccount = accountNumber.trim();
+    if (cleanAccount.length < 5) {
+      return ActionResult.failure(
+        'Enter a valid meter or account ID (at least 5 characters)',
+      );
+    }
+    if (amountBdt < 50.0) {
+      return ActionResult.failure('Minimum utility bill payment is Tk 50');
+    }
+    if (_state.balanceInfo.mainBalanceBdt < amountBdt) {
+      return ActionResult.failure(
+        'Insufficient balance to pay Tk ${amountBdt.toStringAsFixed(0)}',
+      );
+    }
+
+    final earnedPoints = math.max(10, (amountBdt / 20.0).round());
+    final nowId = DateTime.now().microsecondsSinceEpoch;
+    final newTx = TransactionItem(
+      id: 'tx_$nowId',
+      title: 'GPAY Bill: $biller',
+      subtitle: 'Acct $cleanAccount - Zero Fee',
+      amountBdt: amountBdt,
+      dateText: 'Just now',
+      type: TransactionType.packPurchase,
+      status: 'Paid',
+    );
+    final newNotif = NotificationItem(
+      id: 'n_$nowId',
+      title: 'Utility Bill Paid',
+      message:
+          'Tk ${amountBdt.toStringAsFixed(0)} paid to $biller ($cleanAccount). Earned +$earnedPoints GP Points.',
+      timeText: 'Just now',
+      category: 'GPAY',
+      isRead: false,
+    );
+
+    _state = _state.copyWith(
+      balanceInfo: _state.balanceInfo.copyWith(
+        mainBalanceBdt: _state.balanceInfo.mainBalanceBdt - amountBdt,
+      ),
+      user: _state.user.copyWith(gpPoints: _state.user.gpPoints + earnedPoints),
+      transactions: [newTx, ..._state.transactions],
+      notifications: [newNotif, ..._state.notifications],
+    );
+    notifyListeners();
+    return ActionResult.success(
+      'Tk ${amountBdt.toStringAsFixed(0)} paid to $biller! (+$earnedPoints GP Points)',
+    );
+  }
+
+  ActionResult activateRoamingPack({
+    required String country,
+    required String packTitle,
+    required double priceBdt,
+  }) {
+    if (_state.balanceInfo.mainBalanceBdt < priceBdt) {
+      return ActionResult.failure(
+        'Insufficient balance for $country roaming pass',
+      );
+    }
+
+    final earnedPoints = math.max(15, (priceBdt / 10.0).round());
+    final nowId = DateTime.now().microsecondsSinceEpoch;
+    final newTx = TransactionItem(
+      id: 'tx_$nowId',
+      title: 'Roaming: $country',
+      subtitle: packTitle,
+      amountBdt: priceBdt,
+      dateText: 'Just now',
+      type: TransactionType.packPurchase,
+      status: 'Active',
+    );
+
+    _state = _state.copyWith(
+      roamingEnabled: true,
+      roamingCountry: country,
+      balanceInfo: _state.balanceInfo.copyWith(
+        mainBalanceBdt: _state.balanceInfo.mainBalanceBdt - priceBdt,
+      ),
+      user: _state.user.copyWith(gpPoints: _state.user.gpPoints + earnedPoints),
+      transactions: [newTx, ..._state.transactions],
+    );
+    notifyListeners();
+    return ActionResult.success(
+      '$packTitle activated for $country! (+$earnedPoints GP Points)',
+    );
+  }
+
+  ActionResult toggleEsimProfile() {
+    final nextState = !_state.esimActive;
+    _state = _state.copyWith(esimActive: nextState);
+    notifyListeners();
+    return ActionResult.success(
+      nextState
+          ? 'Digital eSIM profile activated and ready for dual-SIM 5G.'
+          : 'Digital eSIM profile paused. Physical SIM remains active.',
     );
   }
 
