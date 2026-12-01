@@ -1,0 +1,339 @@
+import 'package:material_ui/material_ui.dart';
+import 'controllers/home_controller.dart';
+import 'controllers/login_controller.dart';
+import 'models/models.dart';
+import 'theme/app_theme.dart';
+import 'ui/screens/ai_agent_screen.dart';
+import 'ui/screens/balance_transfer_screen.dart';
+import 'ui/screens/emergency_balance_screen.dart';
+import 'ui/screens/flexiplan_screen.dart';
+import 'ui/screens/gift_pack_screen.dart';
+import 'ui/screens/gp_points_screen.dart';
+import 'ui/screens/history_screen.dart';
+import 'ui/screens/home_screen.dart';
+import 'ui/screens/login_screen.dart';
+import 'ui/screens/notifications_screen.dart';
+import 'ui/screens/pack_detail_screen.dart';
+import 'ui/screens/profile_screen.dart';
+import 'ui/screens/recharge_screen.dart';
+import 'ui/screens/vas_services_screen.dart';
+
+void main() {
+  runApp(const MyGpApp());
+}
+
+class MyGpApp extends StatefulWidget {
+  const MyGpApp({
+    super.key,
+    this.loginStepDelay = const Duration(milliseconds: 800),
+    this.homeAsyncDelay = const Duration(milliseconds: 500),
+  });
+
+  final Duration loginStepDelay;
+  final Duration homeAsyncDelay;
+
+  @override
+  State<MyGpApp> createState() => _MyGpAppState();
+}
+
+class _MyGpAppState extends State<MyGpApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  late final LoginController _loginController;
+  late final HomeController _homeController;
+
+  @override
+  void initState() {
+    super.initState();
+    _loginController = LoginController(stepDelay: widget.loginStepDelay);
+    _homeController = HomeController(asyncDelay: widget.homeAsyncDelay);
+  }
+
+  @override
+  void dispose() {
+    _loginController.dispose();
+    _homeController.dispose();
+    super.dispose();
+  }
+
+  void _popRoute() {
+    _navigatorKey.currentState?.maybePop();
+  }
+
+  void _pushScreen(WidgetBuilder builder) {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (context) => AnimatedBuilder(
+          animation: _homeController,
+          builder: (ctx, _) => builder(ctx),
+        ),
+      ),
+    );
+  }
+
+  void _handleLogout() {
+    _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    _loginController.logout();
+    _homeController.selectTab(0);
+  }
+
+  void _openRecharge({double initialAmount = 100.0}) {
+    _pushScreen(
+      (_) => RechargeScreen(
+        userPhoneNumber: _homeController.state.user.phoneNumber,
+        currentBalanceBdt: _homeController.state.balanceInfo.mainBalanceBdt,
+        initialAmount: initialAmount,
+        onRecharge: _homeController.rechargeBalance,
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _openFlexiplan() {
+    _pushScreen(
+      (_) => FlexiplanScreen(
+        mainBalanceBdt: _homeController.state.balanceInfo.mainBalanceBdt,
+        fnfNumbers: _homeController.state.fnfNumbers,
+        onPurchaseFlexiplan: _homeController.purchaseFlexiplan,
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _openHistory() {
+    _pushScreen(
+      (_) => HistoryScreen(
+        transactions: _homeController.state.transactions,
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _openPackDetail(String packId) {
+    _pushScreen((_) {
+      final homeState = _homeController.state;
+      final candidates = homeState.allPacks.isNotEmpty
+          ? homeState.allPacks
+          : homeState.featuredPacks;
+      PackItem? found;
+      for (final p in candidates) {
+        if (p.id == packId) {
+          found = p;
+          break;
+        }
+      }
+      return PackDetailScreen(
+        pack: found,
+        mainBalanceBdt: homeState.balanceInfo.mainBalanceBdt,
+        onBuyPack: _homeController.purchasePack,
+        onSendAsGift: (id) => _openGiftPack(preselectedPackId: id),
+        onBack: _popRoute,
+      );
+    });
+  }
+
+  void _openGiftPack({String? preselectedPackId}) {
+    _pushScreen((_) {
+      final homeState = _homeController.state;
+      final packs = homeState.allPacks.isNotEmpty
+          ? homeState.allPacks
+          : homeState.featuredPacks;
+      return GiftPackScreen(
+        packs: packs,
+        fnfNumbers: homeState.fnfNumbers,
+        mainBalanceBdt: homeState.balanceInfo.mainBalanceBdt,
+        preselectedPackId: preselectedPackId,
+        onSendGift: _homeController.sendGiftPack,
+        onBack: _popRoute,
+      );
+    });
+  }
+
+  void _openBalanceTransfer() {
+    _pushScreen(
+      (_) => BalanceTransferScreen(
+        mainBalanceBdt: _homeController.state.balanceInfo.mainBalanceBdt,
+        fnfNumbers: _homeController.state.fnfNumbers,
+        onTransferBalance: _homeController.transferBalance,
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _openGpPoints() {
+    _pushScreen(
+      (_) => GpPointsScreen(
+        gpPoints: _homeController.state.user.gpPoints,
+        starStatus: _homeController.state.user.starStatus,
+        rewards: _homeController.state.rewardOffers,
+        onRedeemReward: _homeController.redeemGpPoints,
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _openEmergencyBalance() {
+    _pushScreen(
+      (_) => EmergencyBalanceScreen(
+        mainBalanceBdt: _homeController.state.balanceInfo.mainBalanceBdt,
+        emergencyDueBdt: _homeController.state.balanceInfo.emergencyBalanceBdt,
+        onClaimLoan: _homeController.claimEmergencyBalance,
+        onRepayLoan: _homeController.repayEmergencyBalance,
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _openVasServices() {
+    _pushScreen(
+      (_) => VasServicesScreen(
+        services: _homeController.state.vasServices,
+        onToggleService: _homeController.toggleVasService,
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _openNotifications() {
+    _pushScreen(
+      (_) => NotificationsScreen(
+        notifications: _homeController.state.notifications,
+        onMarkRead: _homeController.markNotificationRead,
+        onMarkAllRead: _homeController.markAllNotificationsRead,
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _openProfile() {
+    _pushScreen(
+      (_) => ProfileScreen(
+        user: _homeController.state.user,
+        fnfNumbers: _homeController.state.fnfNumbers,
+        onAddFnf: _homeController.addFnfNumber,
+        onRemoveFnf: _homeController.removeFnfNumber,
+        onSaveProfileSetup: _homeController.updateProfileSetup,
+        onLogout: _handleLogout,
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _openAiAgent() {
+    _pushScreen(
+      (_) => AiAgentScreen(
+        state: _homeController.state,
+        onNavigateAction: (actionType) {
+          switch (actionType) {
+            case AiQuickActionType.recharge:
+              _openRecharge();
+            case AiQuickActionType.flashDeal:
+              _openPackDetail('p9');
+            case AiQuickActionType.giftPack:
+              _openGiftPack();
+            case AiQuickActionType.flexiplan:
+              _openFlexiplan();
+            case AiQuickActionType.gpPoints:
+              _openGpPoints();
+            case AiQuickActionType.emergency:
+              _openEmergencyBalance();
+            case AiQuickActionType.profileSetup:
+              _openProfile();
+          }
+        },
+        onBack: _popRoute,
+      ),
+    );
+  }
+
+  void _handleQuickAction(String actionId) {
+    switch (actionId) {
+      case 'flexiplan':
+        _openFlexiplan();
+      case 'gift':
+        _openGiftPack();
+      case 'transfer':
+        _openBalanceTransfer();
+      case 'internet':
+        _homeController.selectOfferCategory(PackCategory.internet);
+      case 'minute':
+        _homeController.selectOfferCategory(PackCategory.minute);
+      case 'offers':
+        _homeController.selectOfferCategory(null);
+      case 'roaming':
+        _homeController.selectOfferCategory(PackCategory.specialOffer);
+      case 'bills':
+        _homeController.selectTab(3);
+      case 'history':
+        _openHistory();
+      case 'points':
+        _openGpPoints();
+      case 'emergency':
+        _openEmergencyBalance();
+      case 'services':
+        _openVasServices();
+      default:
+        _homeController.selectTab(4);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'MYGP',
+      debugShowCheckedModeBanner: false,
+      theme: MyGpTheme.light(),
+      darkTheme: MyGpTheme.dark(),
+      themeMode: ThemeMode.system,
+      navigatorKey: _navigatorKey,
+      home: AnimatedBuilder(
+        animation: Listenable.merge([_loginController, _homeController]),
+        builder: (context, _) {
+          final loginState = _loginController.state;
+          if (!loginState.isLoggedIn) {
+            return LoginScreen(
+              state: loginState,
+              onPhoneNumberChanged: _loginController.onPhoneNumberChanged,
+              onOtpCodeChanged: _loginController.onOtpCodeChanged,
+              onSendOtp: _loginController.sendOtp,
+              onVerifyOtp: _loginController.verifyOtp,
+              onQuickLogin: _loginController.quickLogin,
+              onLoginSuccess: () {
+                final phone = _loginController.state.phoneNumber;
+                if (phone.length == 11) {
+                  _homeController.updateUser(
+                    _homeController.state.user.copyWith(phoneNumber: phone),
+                  );
+                }
+                _homeController.selectTab(0);
+              },
+            );
+          }
+
+          return HomeScreen(
+            state: _homeController.state,
+            onActionClick: _handleQuickAction,
+            onTabSelected: _homeController.selectTab,
+            onRefreshBalance: _homeController.refreshBalance,
+            onRechargeClick: _openRecharge,
+            onPackClick: _openPackDetail,
+            onGiftPackClick: (id) => _openGiftPack(preselectedPackId: id),
+            onSelectOfferCategory: _homeController.selectOfferCategory,
+            onPurchaseFlexiplan: _homeController.purchaseFlexiplan,
+            onClaimDailySpin: _homeController.claimDailySpinBonus,
+            onToggleLifestyle: _homeController.toggleLifestyleSubscription,
+            onNavigateToBalanceTransfer: _openBalanceTransfer,
+            onNavigateToFlexiplan: _openFlexiplan,
+            onNavigateToEmergency: _openEmergencyBalance,
+            onNavigateToGpPoints: _openGpPoints,
+            onNavigateToHistory: _openHistory,
+            onNavigateToVas: _openVasServices,
+            onNavigateToNotifications: _openNotifications,
+            onNavigateToProfile: _openProfile,
+            onNavigateToAiAgent: _openAiAgent,
+            onLogout: _handleLogout,
+          );
+        },
+      ),
+    );
+  }
+}

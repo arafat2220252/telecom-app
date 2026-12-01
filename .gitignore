@@ -1,6 +1,9 @@
 *.iml
+*.ipr
+*.iws
 .gradle
 /local.properties
+local.properties
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
@@ -12,4 +15,15 @@
 /captures
 .externalNativeBuild
 .cxx
-local.properties
+.kotlin/
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/coverage/
+/android/app/debug
+/android/app/profile
+/android/app/release
+.widget_preview/
+app.*.symbols
+app.*.map.json
