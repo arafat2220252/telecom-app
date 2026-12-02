@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_auth/local_auth.dart';
@@ -375,6 +376,105 @@ void main() {
     await tester.drag(find.byType(ListView).first, const Offset(0, -450));
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('SIM, Security & Useful Details'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('LoginScreen detects BD operators and displays OTP gateway pill',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MyGpApp(
+        loginStepDelay: Duration.zero,
+        homeAsyncDelay: Duration.zero,
+        biometricService: _TestBiometricAuthService(
+          outcome: const BiometricAuthOutcome(
+            status: BiometricAuthStatus.cancelled,
+            message: 'Cancelled',
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byKey(const Key('login_otp_gateway_button')), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Mobile Number'),
+      '01812345678',
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.text('ROBI'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Mobile Number'),
+      '01912345678',
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.text('BL'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('AiAgentScreen executes tasks and RechargeScreen shows SSLCommerz',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MyGpApp(
+        loginStepDelay: Duration.zero,
+        homeAsyncDelay: Duration.zero,
+        biometricService: _TestBiometricAuthService(
+          outcome: const BiometricAuthOutcome(
+            status: BiometricAuthStatus.authenticated,
+            message: 'Fingerprint authentication successful',
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.ensureVisible(find.text('Fingerprint'));
+    await tester.tap(find.text('Fingerprint'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Open Recharge screen via Top Up and verify SSLCommerz (Free Sandbox) option
+    await tester.tap(find.text('Top Up'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('SSLCommerz (Free Sandbox)'), findsOneWidget);
+
+    // Pop back to Home
+    await tester.tap(find.byIcon(CupertinoIcons.chevron_back));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Open AI Agent screen
+    await tester.tap(find.text('Ask AI'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('ai_api_settings_button')), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextField),
+      'Pay DESCO bill 150 tk',
+    );
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('Pay DESCO Prepaid Tk 150'), findsOneWidget);
+    await tester.tap(find.text('Pay DESCO Prepaid Tk 150'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.textContaining('Task completed:'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

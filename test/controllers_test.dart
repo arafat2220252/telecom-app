@@ -1,10 +1,18 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:mygp/controllers/home_controller.dart';
 import 'package:mygp/controllers/login_controller.dart';
 import 'package:mygp/models/models.dart';
+import 'package:mygp/services/ai_agent_service.dart';
+import 'package:mygp/services/app_integrations_config.dart';
+import 'package:mygp/services/bd_telecom_helper.dart';
 import 'package:mygp/services/biometric_auth_service.dart';
 import 'package:mygp/services/mygp_backend_repository.dart';
+import 'package:mygp/services/otp_gateway_service.dart';
+import 'package:mygp/services/sslcommerz_service.dart';
 
 class _FakeBiometricAuthService implements BiometricAuthService {
   _FakeBiometricAuthService({
@@ -396,6 +404,191 @@ void main() {
       expect(txRoundtrip.recipientNumber, '01799887766');
     });
   });
+
+  group('BD Telecom, OTP Gateway, SSLCommerz & AI Service', () {
+    test('BdTelecomHelper detects all Bangladesh mobile operators', () {
+      expect(
+        BdTelecomHelper.detectOperator('01785776559')?.name,
+        'Grameenphone',
+      );
+      expect(
+        BdTelecomHelper.detectOperator('01311223344')?.name,
+        'Grameenphone',
+      );
+      expect(BdTelecomHelper.detectOperator('01812345678')?.name, 'Robi');
+      expect(BdTelecomHelper.detectOperator('01612345678')?.name, 'Airtel');
+      expect(
+        BdTelecomHelper.detectOperator('01912345678')?.name,
+        'Banglalink',
+      );
+      expect(
+        BdTelecomHelper.detectOperator('01412345678')?.name,
+        'Banglalink',
+      );
+      expect(BdTelecomHelper.detectOperator('01512345678')?.name, 'Teletalk');
+
+      expect(
+        BdTelecomHelper.sanitizeLocalPhone('+8801812345678'),
+        '01812345678',
+      );
+      expect(BdTelecomHelper.toE164('01812345678'), '+8801812345678');
+      expect(
+        BdTelecomHelper.isValidBdNumber('01812345678'),
+        isTrue,
+      );
+      expect(BdTelecomHelper.isValidBdNumber('01112345678'), isFalse);
+    });
+
+    test('OtpGatewayService sends and verifies 6-digit OTP via BulkSMSBD & GreenWeb',
+        () async {
+      String capturedBulkOtp = '';
+      final bulkClient = MockClient((request) async {
+        expect(request.url.host, 'bulksmsbd.net');
+        final msg = request.bodyFields['message'] ?? '';
+        final match = RegExp(r'\b(\d{6})\b').firstMatch(msg);
+        capturedBulkOtp = match?.group(1) ?? '';
+        return http.Response(jsonEncode({'response_code': 202}), 200);
+      });
+
+      final gateway = MultiProviderOtpGatewayService(httpClient: bulkClient);
+      final sendRes = await gateway.sendOtp(
+        phoneNumber: '01812345678',
+        provider: OtpProviderMode.bulkSmsBd,
+        apiKey: 'demo_key',
+      );
+      expect(sendRes.success, isTrue);
+      expect(sendRes.otpLength, 6);
+      expect(capturedBulkOtp, hasLength(6));
+
+      final badVerify = await gateway.verifyOtp(
+        phoneNumber: '01812345678',
+        otpCode: '000000',
+        provider: OtpProviderMode.bulkSmsBd,
+      );
+      expect(badVerify.success, isFalse);
+
+      final goodVerify = await gateway.verifyOtp(
+        phoneNumber: '01812345678',
+        otpCode: capturedBulkOtp,
+        provider: OtpProviderMode.bulkSmsBd,
+      );
+      expect(goodVerify.success, isTrue);
+
+      String capturedGreenOtp = '';
+      final greenClient = MockClient((request) async {
+        expect(request.url.host, 'api.bdbulksms.net');
+        final msg = request.bodyFields['message'] ?? '';
+        capturedGreenOtp = RegExp(r'\b(\d{6})\b').firstMatch(msg)?.group(1) ?? '';
+        return http.Response(
+          jsonEncode([
+            {'status': 'SENT', 'statusmsg': 'SMS Sent'},
+          ]),
+          200,
+        );
+      });
+      final greenGateway =
+          MultiProviderOtpGatewayService(httpClient: greenClient);
+      final greenSend = await greenGateway.sendOtp(
+        phoneNumber: '01912345678',
+        provider: OtpProviderMode.greenWebSms,
+        apiKey: 'demo_token',
+      );
+      expect(greenSend.success, isTrue);
+      final greenVerify = await greenGateway.verifyOtp(
+        phoneNumber: '01912345678',
+        otpCode: capturedGreenOtp,
+        provider: OtpProviderMode.greenWebSms,
+      );
+      expect(greenVerify.success, isTrue);
+    });
+
+    test('SslCommerzService initiates Sandbox session and validates transaction',
+        () async {
+      final mockClient = MockClient((request) async {
+        if (request.url.path.contains('gwprocess/v4/api.php')) {
+          expect(request.bodyFields['store_id'], 'testbox');
+          expect(request.bodyFields['currency'], 'BDT');
+          return http.Response(
+            jsonEncode({
+              'status': 'SUCCESS',
+              'sessionkey': 'SESS_ABC123',
+              'GatewayPageURL':
+                  'https://sandbox.sslcommerz.com/EasyCheckOut/testbox123',
+            }),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'status': 'VALID',
+            'val_id': 'VAL_999',
+            'tran_id': 'MYGP_100',
+            'amount': '150.00',
+            'card_type': 'VISA-Dutch Bangla',
+          }),
+          200,
+        );
+      });
+
+      final ssl = SslCommerzService(httpClient: mockClient);
+      final session = await ssl.initSession(
+        amountBdt: 150.0,
+        customerName: 'Arafat Hossain',
+        customerEmail: 'arafat@mygp.com',
+        customerPhone: '01785776559',
+        productName: 'MYGP Recharge Tk 150',
+      );
+      expect(session.isSuccess, isTrue);
+      expect(
+        session.gatewayPageUrl,
+        'https://sandbox.sslcommerz.com/EasyCheckOut/testbox123',
+      );
+
+      final validation = await ssl.validateTransaction(
+        valId: 'VAL_999',
+        tranId: 'MYGP_100',
+      );
+      expect(validation.isValid, isTrue);
+      expect(validation.cardType, 'VISA-Dutch Bangla');
+      expect(validation.amount, closeTo(150.0, 0.01));
+    });
+
+    test('AiAgentService parses Gemini/Groq JSON tasks and local NLP tasks',
+        () async {
+      final home = HomeController(asyncDelay: Duration.zero, autoLoad: false);
+      addTearDown(home.dispose);
+      await home.loadHomeData();
+
+      final parsed = AiAgentService.parseStructuredAiOutput(
+        rawText: '''```json
+{"reply":"Recharging Tk 200 via SSLCommerz.","task":{"type":"recharge","actionLabel":"Pay Tk 200 via SSLCommerz","amountBdt":200,"phoneNumber":"01812345678","paymentMethod":"SSLCommerz (Free Sandbox)"}}
+```''',
+        providerUsed: 'Gemini',
+        fallbackState: home.state,
+        originalQuery: 'recharge 200',
+      );
+      expect(parsed.providerUsed, 'Gemini');
+      expect(parsed.task?.type, AiTaskType.recharge);
+      expect(parsed.task?.amountBdt, 200);
+      expect(parsed.task?.phoneNumber, '01812345678');
+
+      final billReply = AiAgentService.buildLocalSmartReply(
+        'Pay DESCO bill 150 tk',
+        home.state,
+      );
+      expect(billReply.task?.type, AiTaskType.payBill);
+      expect(billReply.task?.biller, 'DESCO Prepaid');
+      expect(billReply.task?.amountBdt, 150);
+
+      final flexiReply = AiAgentService.buildLocalSmartReply(
+        'Make flexiplan 5 GB 100 mins 7 days',
+        home.state,
+      );
+      expect(flexiReply.task?.type, AiTaskType.createFlexiplan);
+      expect(flexiReply.task?.dataMb, 5120);
+      expect(flexiReply.task?.minutes, 100);
+    });
+  });
 }
 
 class _SpyCloudBackendRepository extends InMemoryBackendRepository {
@@ -442,3 +635,4 @@ class _SpyCloudBackendRepository extends InMemoryBackendRepository {
     recordedNotifications.add(notification);
   }
 }
+

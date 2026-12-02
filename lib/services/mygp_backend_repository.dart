@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import '../models/models.dart';
+import 'bd_telecom_helper.dart';
 
 class BackendSessionData {
   const BackendSessionData({
@@ -237,9 +238,11 @@ class FirebaseBackendRepository implements MyGpBackendRepository {
   Future<fb_auth.User> _ensureFirebaseAuthUser(String phoneNumber) async {
     final email = _syntheticEmailForPhone(phoneNumber);
     final password = _syntheticPasswordForPhone(phoneNumber);
+    final e164 = BdTelecomHelper.toE164(phoneNumber);
 
     final current = _auth.currentUser;
-    if (current != null && current.email == email) {
+    if (current != null &&
+        (current.email == email || current.phoneNumber == e164)) {
       return current;
     }
 

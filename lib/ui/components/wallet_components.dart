@@ -390,6 +390,8 @@ class PaymentWalletLogo extends StatelessWidget {
       bgColor = const Color(0xFFD95829);
     } else if (lower.contains('rocket')) {
       bgColor = const Color(0xFF722F86);
+    } else if (lower.contains('ssl')) {
+      bgColor = const Color(0xFF0E6E52);
     } else if (lower.contains('visa') || lower.contains('card')) {
       bgColor = const Color(0xFF212B42);
     } else {
@@ -425,6 +427,38 @@ class _WalletBrandPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+
+    if (methodKey.contains('ssl')) {
+      final shield = Path()
+        ..moveTo(w * 0.50, h * 0.20)
+        ..lineTo(w * 0.76, h * 0.32)
+        ..lineTo(w * 0.72, h * 0.62)
+        ..lineTo(w * 0.50, h * 0.80)
+        ..lineTo(w * 0.28, h * 0.62)
+        ..lineTo(w * 0.24, h * 0.32)
+        ..close();
+      canvas.drawPath(
+        shield,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.92)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.075,
+      );
+      final check = Path()
+        ..moveTo(w * 0.38, h * 0.50)
+        ..lineTo(w * 0.47, h * 0.60)
+        ..lineTo(w * 0.64, h * 0.40);
+      canvas.drawPath(
+        check,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.085
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+      return;
+    }
 
     if (methodKey.contains('bkash')) {
       final wing1 = Path()

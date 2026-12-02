@@ -2,8 +2,11 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../controllers/action_result.dart';
+import '../../services/sslcommerz_service.dart';
 import '../../theme/app_theme.dart';
+import '../components/integrations_settings_sheet.dart';
 import '../components/wallet_components.dart';
+import 'sslcommerz_checkout_screen.dart';
 
 class _UtilityBiller {
   const _UtilityBiller({
@@ -23,16 +26,25 @@ class BillPayScreen extends StatefulWidget {
   const BillPayScreen({
     super.key,
     required this.mainBalanceBdt,
+    this.userPhoneNumber = '01700000000',
+    this.userName = 'MYGP Subscriber',
+    this.userEmail = '',
     required this.onPayBill,
+    this.onSslCommerzBillSettled,
     required this.onBack,
   });
 
   final double mainBalanceBdt;
+  final String userPhoneNumber;
+  final String userName;
+  final String userEmail;
   final ActionResult Function({
     required String biller,
     required String accountNumber,
     required double amountBdt,
   }) onPayBill;
+  final ActionResult Function(double amountBdt, String target, String method)?
+      onSslCommerzBillSettled;
   final VoidCallback onBack;
 
   @override
@@ -70,8 +82,10 @@ class _BillPayScreenState extends State<BillPayScreen> {
   String _selectedBiller = 'DESCO Prepaid';
   late final TextEditingController _accountController;
   late final TextEditingController _amountController;
+  final SslCommerzService _sslCommerzService = SslCommerzService();
   String? _statusMessage;
   bool _statusIsError = false;
+  bool _isLaunchingSsl = false;
 
   @override
   void initState() {
@@ -87,6 +101,87 @@ class _BillPayScreenState extends State<BillPayScreen> {
     super.dispose();
   }
 
+  Future<void> _payViaSslCommerz() async {
+    final amount = double.tryParse(_amountController.text) ?? 0.0;
+    final acct = _accountController.text.trim();
+    if (acct.length < 5) {
+      setState(() {
+        _statusMessage = 'Enter a valid meter/account ID (at least 5 characters)';
+        _statusIsError = true;
+      });
+      return;
+    }
+    if (amount < 50.0) {
+      setState(() {
+        _statusMessage = 'Minimum utility bill payment is Tk 50';
+        _statusIsError = true;
+      });
+      return;
+    }
+
+    setState(() {
+      _isLaunchingSsl = true;
+      _statusMessage = null;
+    });
+
+    final session = await _sslCommerzService.initSession(
+      amountBdt: amount,
+      customerName: widget.userName,
+      customerEmail: widget.userEmail,
+      customerPhone: widget.userPhoneNumber,
+      productName: 'Bill Pay: $_selectedBiller ($acct)',
+      productCategory: 'Utility Bill',
+    );
+    if (!mounted) return;
+    setState(() => _isLaunchingSsl = false);
+
+    if (!session.isSuccess) {
+      setState(() {
+        _statusMessage = session.failedReason;
+        _statusIsError = true;
+      });
+      return;
+    }
+
+    final outcome = await Navigator.of(context).push<SslCommerzPaymentOutcome>(
+      MaterialPageRoute(
+        builder: (_) => SslCommerzCheckoutScreen(
+          gatewayUrl: session.gatewayPageUrl,
+          tranId: session.tranId,
+          amountBdt: amount,
+          productName: '$_selectedBiller ($acct)',
+          sslCommerzService: _sslCommerzService,
+        ),
+      ),
+    );
+    if (!mounted || outcome == null) return;
+
+    if (!outcome.isSuccess) {
+      setState(() {
+        _statusMessage = outcome.message;
+        _statusIsError = true;
+      });
+      return;
+    }
+
+    // Credit via SSLCommerz then settle the bill so main balance stays balanced
+    widget.onSslCommerzBillSettled?.call(
+      amount,
+      widget.userPhoneNumber,
+      'SSLCommerz (${outcome.cardType})',
+    );
+    final billRes = widget.onPayBill(
+      biller: _selectedBiller,
+      accountNumber: acct,
+      amountBdt: amount,
+    );
+    setState(() {
+      _statusMessage =
+          '${billRes.message} | SSLCommerz Tran ID: ${outcome.tranId}';
+      _statusIsError = billRes.isFailure;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -97,8 +192,18 @@ class _BillPayScreenState extends State<BillPayScreen> {
         children: [
           WalletTopBar(
             title: 'GPAY Utility Bills',
-            subtitle: 'Zero-fee electricity, gas, water & Wi-Fi',
+            subtitle: 'Zero-fee bills & SSLCommerz API',
             onBack: widget.onBack,
+            actions: [
+              IconButton(
+                tooltip: 'Payment Gateway Settings',
+                onPressed: () => showIntegrationsSettingsSheet(
+                  context,
+                  initialSection: SettingsFocusSection.payment,
+                ),
+                icon: const Icon(CupertinoIcons.slider_horizontal_3, size: 19),
+              ),
+            ],
           ),
           Expanded(
             child: ListView(
@@ -282,6 +387,29 @@ class _BillPayScreenState extends State<BillPayScreen> {
                     child: Text(
                       'Pay $_selectedBiller Bill',
                       style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: OutlinedButton.icon(
+                    onPressed: _isLaunchingSsl ? null : _payViaSslCommerz,
+                    icon: const PaymentWalletLogo(
+                      method: 'SSLCommerz',
+                      size: 24,
+                    ),
+                    label: Text(
+                      _isLaunchingSsl
+                          ? 'Connecting to SSLCommerz...'
+                          : 'Pay via SSLCommerz Free Sandbox',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      shape: ContinuousRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
                     ),
                   ),
                 ),

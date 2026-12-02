@@ -627,9 +627,9 @@ class _HeroCardState extends State<_HeroCard> {
     _TopUpQuickOption(id: 'nagad', label: 'Nagad', walletMethod: 'Nagad'),
     _TopUpQuickOption(id: 'rocket', label: 'Rocket', walletMethod: 'Rocket'),
     _TopUpQuickOption(
-      id: 'card',
-      label: 'Card',
-      walletMethod: 'Visa / Mastercard',
+      id: 'sslcommerz',
+      label: 'SSL',
+      walletMethod: 'SSLCommerz (Free Sandbox)',
     ),
     _TopUpQuickOption(id: 'gpay', label: 'GPAY', walletMethod: 'GPAY'),
   ];

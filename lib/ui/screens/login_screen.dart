@@ -4,8 +4,11 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../controllers/login_controller.dart';
+import '../../services/app_integrations_config.dart';
+import '../../services/bd_telecom_helper.dart';
 import '../../services/biometric_auth_service.dart';
 import '../../theme/app_theme.dart';
+import '../components/integrations_settings_sheet.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -128,10 +131,13 @@ class _LoginScreenState extends State<LoginScreen> {
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
     final uiState = widget.state;
+    final detectedOp = uiState.detectedOperator;
     final isPhoneValid = uiState.phoneNumber.length == 11;
+    final expectedOtpLen = uiState.otpLength;
     final isEnabled = uiState.isOtpSent
-        ? uiState.otpCode.length == 4
+        ? uiState.otpCode.length >= expectedOtpLen
         : isPhoneValid;
+    final activeOtpProvider = AppIntegrationsConfig.instance.otpProvider;
 
     return Scaffold(
       body: Stack(
@@ -167,7 +173,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Top corner bar: small dark mode toggle (left) & language toggle (right)
+                        // Top corner bar: small dark mode toggle (left), OTP gateway + language (right)
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -175,14 +181,63 @@ class _LoginScreenState extends State<LoginScreen> {
                               isDark: isDark,
                               onTap: widget.onToggleThemeMode ?? () {},
                             ),
-                            _LanguagePillToggle(
-                              currentLanguage: _currentLanguage,
-                              onToggle: (selectedLang) {
-                                setState(
-                                    () => _currentLanguage = selectedLang);
-                                _setInlineNotice(
-                                    'Language set to $selectedLang');
-                              },
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                InkWell(
+                                  key: const Key('login_otp_gateway_button'),
+                                  borderRadius: BorderRadius.circular(8),
+                                  onTap: () => showIntegrationsSettingsSheet(
+                                    context,
+                                    initialSection: SettingsFocusSection.otp,
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: scheme.outlineVariant
+                                            .withValues(alpha: 0.8),
+                                      ),
+                                      color: scheme.surface.withValues(
+                                        alpha: isDark ? 0.82 : 0.94,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          CupertinoIcons.antenna_radiowaves_left_right,
+                                          size: 13,
+                                          color: scheme.primary,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          activeOtpProvider.shortLabel,
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: scheme.onSurface,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                _LanguagePillToggle(
+                                  currentLanguage: _currentLanguage,
+                                  onToggle: (selectedLang) {
+                                    setState(
+                                        () => _currentLanguage = selectedLang);
+                                    _setInlineNotice(
+                                        'Language set to $selectedLang');
+                                  },
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -206,8 +261,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 uiState.isOtpSent
-                                    ? 'Enter the 4-digit OTP sent to +880 ${uiState.phoneNumber}'
-                                    : 'Sign in or register to continue',
+                                    ? 'Enter the $expectedOtpLen-digit OTP sent to +880 ${uiState.phoneNumber}'
+                                    : 'Sign in with any BD operator (GP, Robi, Airtel, BL, Teletalk)',
                                 textAlign: TextAlign.center,
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: scheme.onSurfaceVariant,
@@ -253,7 +308,34 @@ class _LoginScreenState extends State<LoginScreen> {
                                 errorMessage: uiState.errorMessage,
                                 enabled: !uiState.isOtpSent,
                                 isValid: isPhoneValid,
+                                detectedOperator: detectedOp,
                               ),
+                              if (uiState.otpDeliveryNotice != null &&
+                                  uiState.isOtpSent) ...[
+                                const SizedBox(height: 10),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 7,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(8),
+                                    color: AppColors.gpGreenAccent
+                                        .withValues(alpha: 0.12),
+                                    border: Border.all(
+                                      color: AppColors.gpGreenAccent
+                                          .withValues(alpha: 0.32),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    uiState.otpDeliveryNotice!,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: scheme.onSurface,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
                               AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 220),
                                 child: uiState.isOtpSent
@@ -264,6 +346,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           children: [
                                             _OtpCodeInputRow(
                                               otpCode: uiState.otpCode,
+                                              otpLength: expectedOtpLen,
                                               onOtpCodeChanged:
                                                   widget.onOtpCodeChanged,
                                             ),
@@ -366,20 +449,12 @@ class _LoginScreenState extends State<LoginScreen> {
                               // Subtle secondary action bar matching reference layout
                               _SecondaryAccentButton(
                                 label: uiState.isOtpSent
-                                    ? 'Resend Verification Code'
-                                    : 'One-Number OTP & Auto Sign Up',
-                                onTap: uiState.isOtpSent
-                                    ? () {
-                                        _setInlineNotice(
-                                          'New OTP sent to +880 ${uiState.phoneNumber}',
-                                        );
-                                        widget.onSendOtp();
-                                      }
-                                    : () {
-                                        _setInlineNotice(
-                                          'Enter any 11-digit 01XXXXXXXXX number. Existing accounts log in and new numbers register automatically.',
-                                        );
-                                      },
+                                    ? 'Switch OTP Gateway (${activeOtpProvider.shortLabel})'
+                                    : 'Configure Real BD OTP Gateway',
+                                onTap: () => showIntegrationsSettingsSheet(
+                                  context,
+                                  initialSection: SettingsFocusSection.otp,
+                                ),
                               ),
                             ],
                           ),
@@ -709,6 +784,7 @@ class _UnderlinePhoneField extends StatelessWidget {
     required this.errorMessage,
     required this.enabled,
     required this.isValid,
+    this.detectedOperator,
   });
 
   final TextEditingController controller;
@@ -716,6 +792,7 @@ class _UnderlinePhoneField extends StatelessWidget {
   final String? errorMessage;
   final bool enabled;
   final bool isValid;
+  final BdTelecomOperator? detectedOperator;
 
   @override
   Widget build(BuildContext context) {
@@ -739,7 +816,7 @@ class _UnderlinePhoneField extends StatelessWidget {
       ],
       decoration: InputDecoration(
         labelText: 'Mobile Number',
-        hintText: '017XXXXXXXX',
+        hintText: '01XXXXXXXXX',
         errorText: errorMessage,
         border: UnderlineInputBorder(
           borderSide: BorderSide(color: scheme.outlineVariant),
@@ -778,12 +855,37 @@ class _UnderlinePhoneField extends StatelessWidget {
             ],
           ),
         ),
-        suffixIcon: Icon(
-          CupertinoIcons.check_mark,
-          size: 16,
-          color: isValid
-              ? AppColors.gpGreenAccent
-              : scheme.onSurfaceVariant.withValues(alpha: 0.35),
+        suffixIcon: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (detectedOperator != null)
+              Container(
+                margin: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(5),
+                  color: detectedOperator!.color.withValues(alpha: 0.14),
+                  border: Border.all(
+                    color: detectedOperator!.color.withValues(alpha: 0.4),
+                  ),
+                ),
+                child: Text(
+                  detectedOperator!.shortCode,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    color: detectedOperator!.color,
+                  ),
+                ),
+              ),
+            Icon(
+              CupertinoIcons.check_mark,
+              size: 16,
+              color: isValid
+                  ? AppColors.gpGreenAccent
+                  : scheme.onSurfaceVariant.withValues(alpha: 0.35),
+            ),
+          ],
         ),
       ),
     );
@@ -793,10 +895,12 @@ class _UnderlinePhoneField extends StatelessWidget {
 class _OtpCodeInputRow extends StatefulWidget {
   const _OtpCodeInputRow({
     required this.otpCode,
+    required this.otpLength,
     required this.onOtpCodeChanged,
   });
 
   final String otpCode;
+  final int otpLength;
   final ValueChanged<String> onOtpCodeChanged;
 
   @override
@@ -836,6 +940,7 @@ class _OtpCodeInputRowState extends State<_OtpCodeInputRow> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final boxWidth = widget.otpLength > 4 ? 36.0 : 48.0;
 
     return Stack(
       alignment: Alignment.center,
@@ -854,7 +959,7 @@ class _OtpCodeInputRowState extends State<_OtpCodeInputRow> {
               keyboardType: TextInputType.number,
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(4),
+                LengthLimitingTextInputFormatter(widget.otpLength),
               ],
               onChanged: widget.onOtpCodeChanged,
             ),
@@ -864,16 +969,19 @@ class _OtpCodeInputRowState extends State<_OtpCodeInputRow> {
           onTap: () => _focusNode.requestFocus(),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(4, (index) {
+            children: List.generate(widget.otpLength, (index) {
               final digit =
                   index < widget.otpCode.length ? widget.otpCode[index] : '';
               final isFocused = (widget.otpCode.length == index) ||
-                  (widget.otpCode.length == 4 && index == 3);
+                  (widget.otpCode.length == widget.otpLength &&
+                      index == widget.otpLength - 1);
 
               return Container(
-                width: 48,
+                width: boxWidth,
                 height: 48,
-                margin: EdgeInsets.only(right: index < 3 ? 10 : 0),
+                margin: EdgeInsets.only(
+                  right: index < widget.otpLength - 1 ? 8 : 0,
+                ),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   border: Border(

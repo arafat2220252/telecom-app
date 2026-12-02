@@ -4,6 +4,7 @@ import '../../controllers/action_result.dart';
 import '../../controllers/home_controller.dart';
 import '../../models/models.dart';
 import '../../theme/app_theme.dart';
+import '../components/integrations_settings_sheet.dart';
 import '../components/wallet_components.dart';
 
 class OffersTabContent extends StatefulWidget {
@@ -952,6 +953,15 @@ class MenuTabContent extends StatelessWidget {
                     : 'All caught up',
                 badgeText: unreadNotifs > 0 ? '$unreadNotifs' : null,
                 onTap: onNavigateToNotifications,
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              _MenuRowItem(
+                icon: CupertinoIcons.slider_horizontal_3,
+                iconTint: AppColors.walletPurpleAccent,
+                title: 'API & Gateway Settings',
+                subtitle: 'BD OTP Provider, SSLCommerz & Free AI Key',
+                badgeText: 'APIs',
+                onTap: () => showIntegrationsSettingsSheet(context),
               ),
               const Divider(height: 1, indent: 16, endIndent: 16),
               _MenuRowItem(

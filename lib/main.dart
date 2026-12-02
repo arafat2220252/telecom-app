@@ -1,9 +1,12 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
+import 'controllers/action_result.dart';
 import 'controllers/home_controller.dart';
 import 'controllers/login_controller.dart';
 import 'firebase_options.dart';
 import 'models/models.dart';
+import 'services/ai_agent_service.dart';
+import 'services/app_integrations_config.dart';
 import 'services/biometric_auth_service.dart';
 import 'services/mygp_backend_repository.dart';
 import 'theme/app_theme.dart';
@@ -30,6 +33,7 @@ import 'ui/screens/vas_services_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppIntegrationsConfig.instance.loadFromStorage();
   try {
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp(
@@ -175,10 +179,13 @@ class _MyGpAppState extends State<MyGpApp> {
     double initialAmount = 100.0,
     String initialMethod = 'bKash',
   }) {
+    final user = _homeController.state.user;
     _pushScreen(
       (_) => RechargeScreen(
-        userPhoneNumber: _homeController.state.user.phoneNumber,
+        userPhoneNumber: user.phoneNumber,
         currentBalanceBdt: _homeController.state.balanceInfo.mainBalanceBdt,
+        userName: user.name,
+        userEmail: user.email,
         initialAmount: initialAmount,
         initialMethod: initialMethod,
         onRecharge: _homeController.rechargeBalance,
@@ -247,10 +254,15 @@ class _MyGpAppState extends State<MyGpApp> {
   }
 
   void _openBillPay() {
+    final user = _homeController.state.user;
     _pushScreen(
       (_) => BillPayScreen(
         mainBalanceBdt: _homeController.state.balanceInfo.mainBalanceBdt,
+        userPhoneNumber: user.phoneNumber,
+        userName: user.name,
+        userEmail: user.email,
         onPayBill: _homeController.payUtilityBill,
+        onSslCommerzBillSettled: _homeController.rechargeBalance,
         onBack: _popRoute,
       ),
     );
@@ -377,14 +389,86 @@ class _MyGpAppState extends State<MyGpApp> {
     );
   }
 
+  ActionResult _executeAiTask(AiTaskCommand task) {
+    final homeState = _homeController.state;
+    switch (task.type) {
+      case AiTaskType.recharge:
+        final amount = task.amountBdt ?? 100.0;
+        final method = task.paymentMethod ?? 'SSLCommerz (Free Sandbox)';
+        if (method.toLowerCase().contains('ssl')) {
+          _openRecharge(initialAmount: amount, initialMethod: method);
+          return ActionResult.success(
+            'Opened SSLCommerz Free Sandbox checkout for Tk ${amount.toInt()}.',
+          );
+        }
+        return _homeController.rechargeBalance(
+          amount,
+          task.phoneNumber ?? homeState.user.phoneNumber,
+          method,
+        );
+      case AiTaskType.buyPack:
+        return _homeController.purchasePack(task.packId ?? 'p9');
+      case AiTaskType.createFlexiplan:
+        final dataMb = task.dataMb ?? 5120;
+        final mins = task.minutes ?? 100;
+        final sms = task.sms ?? 50;
+        final days = task.validityDays ?? 7;
+        final price = task.amountBdt ??
+            ((dataMb / 1024.0) * 22.0 + mins * 0.65 + days * 2.0);
+        return _homeController.purchaseFlexiplan(
+          dataMb: dataMb,
+          minutes: mins,
+          sms: sms,
+          validityDays: days,
+          priceBdt: price,
+          recipientNumber: task.phoneNumber,
+        );
+      case AiTaskType.giftPack:
+        final recipient = task.phoneNumber;
+        if (recipient == null || recipient.length != 11) {
+          _openGiftPack(preselectedPackId: task.packId);
+          return ActionResult.success('Opened Gift Store to select recipient.');
+        }
+        return _homeController.sendGiftPack(
+          task.packId ?? 'p5',
+          recipient,
+          task.note ?? 'Sent via MYGP AI Agent',
+        );
+      case AiTaskType.transferBalance:
+        final recipient = task.phoneNumber ?? '';
+        final amount = task.amountBdt ?? 50.0;
+        return _homeController.transferBalance(recipient, amount);
+      case AiTaskType.payBill:
+        return _homeController.payUtilityBill(
+          biller: task.biller ?? 'DESCO Prepaid',
+          accountNumber: task.accountNumber ?? '44901283',
+          amountBdt: task.amountBdt ?? 120.0,
+        );
+      case AiTaskType.emergencyLoan:
+        return _homeController.claimEmergencyBalance(task.amountBdt ?? 20.0);
+      case AiTaskType.repayEmergency:
+        return _homeController.repayEmergencyBalance();
+      case AiTaskType.redeemPoints:
+        return _homeController.redeemGpPoints(task.rewardId ?? 'r1');
+      case AiTaskType.toggleEsim:
+        return _homeController.toggleEsimProfile();
+      case AiTaskType.addFnf:
+        return _homeController.addFnfNumber(task.phoneNumber ?? '');
+      case AiTaskType.openScreen:
+      case AiTaskType.none:
+        return ActionResult.success('Ready.');
+    }
+  }
+
   void _openAiAgent() {
     _pushScreen(
       (_) => AiAgentScreen(
         state: _homeController.state,
+        onExecuteTask: _executeAiTask,
         onNavigateAction: (actionType) {
           switch (actionType) {
             case AiQuickActionType.recharge:
-              _openRecharge();
+              _openRecharge(initialMethod: 'SSLCommerz (Free Sandbox)');
             case AiQuickActionType.flashDeal:
               _openPackDetail('p9');
             case AiQuickActionType.giftPack:

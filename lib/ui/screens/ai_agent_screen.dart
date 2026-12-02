@@ -1,8 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../controllers/action_result.dart';
 import '../../controllers/home_controller.dart';
+import '../../services/ai_agent_service.dart';
+import '../../services/app_integrations_config.dart';
 import '../../theme/app_theme.dart';
+import '../components/integrations_settings_sheet.dart';
 import '../components/wallet_components.dart';
 
 enum AiQuickActionType {
@@ -20,6 +25,8 @@ class AiChatMessage {
     required this.id,
     required this.text,
     required this.isUser,
+    this.providerBadge,
+    this.task,
     this.actionLabel,
     this.actionType,
   });
@@ -27,6 +34,8 @@ class AiChatMessage {
   final String id;
   final String text;
   final bool isUser;
+  final String? providerBadge;
+  final AiTaskCommand? task;
   final String? actionLabel;
   final AiQuickActionType? actionType;
 }
@@ -36,11 +45,15 @@ class AiAgentScreen extends StatefulWidget {
     super.key,
     required this.state,
     required this.onNavigateAction,
+    this.onExecuteTask,
+    this.aiAgentService,
     required this.onBack,
   });
 
   final HomeState state;
   final ValueChanged<AiQuickActionType> onNavigateAction;
+  final FutureOr<ActionResult> Function(AiTaskCommand task)? onExecuteTask;
+  final AiAgentService? aiAgentService;
   final VoidCallback onBack;
 
   @override
@@ -52,22 +65,27 @@ class _AiAgentScreenState extends State<AiAgentScreen>
   late final AnimationController _orbController;
   late final TextEditingController _promptController;
   late final ScrollController _scrollController;
+  late final AiAgentService _aiService;
+  final _config = AppIntegrationsConfig.instance;
   final List<AiChatMessage> _messages = [];
   bool _isThinking = false;
-  Timer? _replyTimer;
+  bool _isExecutingTask = false;
 
   static const _quickPrompts = [
     'Check my balance',
-    'Best 5G data deal',
-    'Send a gift pack',
-    'How to use GP Points',
-    'Emergency loan',
+    'Recharge 100 tk via SSLCommerz',
+    'Buy 50 GB deal',
+    'Make flexiplan 5 GB 100 mins',
+    'Pay DESCO bill 150 tk',
+    'Claim 20 tk emergency loan',
+    'Redeem GP Points',
     'Profile setup',
   ];
 
   @override
   void initState() {
     super.initState();
+    _aiService = widget.aiAgentService ?? AiAgentService();
     _orbController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 4200),
@@ -80,11 +98,14 @@ class _AiAgentScreenState extends State<AiAgentScreen>
       AiChatMessage(
         id: 'welcome',
         text:
-            'Hi $firstName! I am your myGP AI Agent. Ask me about your balance, best 5G data deals, sending gifts, GP Points, or profile setup.',
+            'Hi $firstName! I am your MYGP AI Agent. Connect a free Gemini or Groq API key in settings for live LLM reasoning, or ask me directly to recharge via SSLCommerz, buy packs, build Flexiplan, pay bills, or check your account.',
         isUser: false,
+        providerBadge: _config.hasLiveAiKey
+            ? _config.aiProvider.shortLabel
+            : 'Smart Local Agent',
         actionLabel: !widget.state.user.profileCompleted
             ? 'Complete Profile (+100 pts)'
-            : 'Top Up Balance',
+            : 'Top Up via SSLCommerz',
         actionType: !widget.state.user.profileCompleted
             ? AiQuickActionType.profileSetup
             : AiQuickActionType.recharge,
@@ -94,7 +115,6 @@ class _AiAgentScreenState extends State<AiAgentScreen>
 
   @override
   void dispose() {
-    _replyTimer?.cancel();
     _orbController.dispose();
     _promptController.dispose();
     _scrollController.dispose();
@@ -113,10 +133,21 @@ class _AiAgentScreenState extends State<AiAgentScreen>
     });
   }
 
-  void _submitQuery(String rawQuery) {
+  Future<void> _submitQuery(String rawQuery) async {
     final query = rawQuery.trim();
     if (query.isEmpty || _isThinking) return;
     _promptController.clear();
+
+    final historySnapshot = _messages
+        .where((m) => m.id != 'welcome')
+        .map(
+          (m) => {
+            'role': m.isUser ? 'user' : 'assistant',
+            'text': m.text,
+          },
+        )
+        .toList();
+
     setState(() {
       _messages.add(
         AiChatMessage(
@@ -129,117 +160,95 @@ class _AiAgentScreenState extends State<AiAgentScreen>
     });
     _scrollToBottom();
 
-    _replyTimer?.cancel();
-    _replyTimer = Timer(const Duration(milliseconds: 550), () {
-      if (!mounted) return;
-      final reply = _buildAiReply(query, widget.state);
-      setState(() {
-        _isThinking = false;
-        _messages.add(reply);
-      });
-      _scrollToBottom();
+    final reply = await _aiService.ask(
+      query: query,
+      state: widget.state,
+      history: historySnapshot,
+    );
+    if (!mounted) return;
+
+    final task = reply.task;
+    AiQuickActionType? fallbackNav;
+    if (task != null && task.type == AiTaskType.openScreen) {
+      fallbackNav = _mapScreenTarget(task.screenTarget);
+    }
+
+    setState(() {
+      _isThinking = false;
+      _messages.add(
+        AiChatMessage(
+          id: 'ai_${DateTime.now().microsecondsSinceEpoch}',
+          text: reply.errorNote != null
+              ? '${reply.replyText}\n\n(${reply.errorNote})'
+              : reply.replyText,
+          isUser: false,
+          providerBadge: reply.providerUsed,
+          task: (task != null && task.type != AiTaskType.openScreen)
+              ? task
+              : null,
+          actionLabel: task?.actionLabel,
+          actionType: fallbackNav,
+        ),
+      );
     });
+    _scrollToBottom();
   }
 
-  AiChatMessage _buildAiReply(String query, HomeState state) {
-    final lower = query.toLowerCase();
-    final id = 'ai_${DateTime.now().microsecondsSinceEpoch}';
-    final bal = state.balanceInfo;
+  AiQuickActionType _mapScreenTarget(String? target) {
+    switch ((target ?? '').toLowerCase()) {
+      case 'recharge':
+        return AiQuickActionType.recharge;
+      case 'flashdeal':
+        return AiQuickActionType.flashDeal;
+      case 'giftpack':
+        return AiQuickActionType.giftPack;
+      case 'gppoints':
+        return AiQuickActionType.gpPoints;
+      case 'emergency':
+        return AiQuickActionType.emergency;
+      case 'profilesetup':
+        return AiQuickActionType.profileSetup;
+      default:
+        return AiQuickActionType.flexiplan;
+    }
+  }
 
-    if (lower.contains('balance') ||
-        lower.contains('tk') ||
-        lower.contains('money')) {
-      return AiChatMessage(
-        id: id,
-        text:
-            'Your main balance is Tk ${bal.mainBalanceBdt.toStringAsFixed(2)} (${bal.mainBalanceExpiry}). You have ${(bal.internetVolumeMb / 1024.0).toStringAsFixed(1)} GB data, ${bal.minutesRemaining} voice mins, and ${bal.smsRemaining} SMS left. Emergency due is Tk ${bal.emergencyBalanceBdt.toStringAsFixed(0)}.',
-        isUser: false,
-        actionLabel: 'Top Up Balance',
-        actionType: AiQuickActionType.recharge,
-      );
+  Future<void> _handleTaskTap(AiTaskCommand task) async {
+    if (_isExecutingTask) return;
+    if (widget.onExecuteTask == null) {
+      if (task.type == AiTaskType.recharge) {
+        widget.onNavigateAction(AiQuickActionType.recharge);
+      } else if (task.type == AiTaskType.buyPack) {
+        widget.onNavigateAction(AiQuickActionType.flashDeal);
+      } else if (task.type == AiTaskType.createFlexiplan) {
+        widget.onNavigateAction(AiQuickActionType.flexiplan);
+      } else if (task.type == AiTaskType.giftPack) {
+        widget.onNavigateAction(AiQuickActionType.giftPack);
+      } else if (task.type == AiTaskType.redeemPoints) {
+        widget.onNavigateAction(AiQuickActionType.gpPoints);
+      } else {
+        widget.onNavigateAction(AiQuickActionType.emergency);
+      }
+      return;
     }
-    if (lower.contains('deal') ||
-        lower.contains('5g') ||
-        lower.contains('data') ||
-        lower.contains('pack') ||
-        lower.contains('internet')) {
-      return AiChatMessage(
-        id: id,
-        text:
-            "Today's top recommendation is the 50 GB Flash Deal Pack (15 Days) for Tk 299 instead of Tk 499 (40% off) plus 100 bonus GP Points!",
-        isUser: false,
-        actionLabel: 'Grab 50 GB Deal',
-        actionType: AiQuickActionType.flashDeal,
+
+    setState(() => _isExecutingTask = true);
+    final res = await widget.onExecuteTask!(task);
+    if (!mounted) return;
+    setState(() {
+      _isExecutingTask = false;
+      _messages.add(
+        AiChatMessage(
+          id: 'exec_${DateTime.now().microsecondsSinceEpoch}',
+          text: res.isSuccess
+              ? 'Task completed: ${res.message}'
+              : 'Task could not complete: ${res.message}',
+          isUser: false,
+          providerBadge: res.isSuccess ? 'Action Executed' : 'Action Notice',
+        ),
       );
-    }
-    if (lower.contains('gift') ||
-        lower.contains('friend') ||
-        lower.contains('share')) {
-      return AiChatMessage(
-        id: id,
-        text:
-            'You can send any internet, minute, or combo pack as a gift with a personal note, or build a custom Flexiplan gift for any GP number.',
-        isUser: false,
-        actionLabel: 'Open Gift Store',
-        actionType: AiQuickActionType.giftPack,
-      );
-    }
-    if (lower.contains('point') ||
-        lower.contains('reward') ||
-        lower.contains('star')) {
-      return AiChatMessage(
-        id: id,
-        text:
-            'You have ${state.user.gpPoints} GP Points (${state.user.starStatus}). You can redeem 450 points for 1 GB Free Data or unlock Platinum Star perks!',
-        isUser: false,
-        actionLabel: 'Redeem GP Points',
-        actionType: AiQuickActionType.gpPoints,
-      );
-    }
-    if (lower.contains('loan') || lower.contains('emergency')) {
-      return AiChatMessage(
-        id: id,
-        text:
-            'Your current emergency balance due is Tk ${bal.emergencyBalanceBdt.toStringAsFixed(0)} out of Tk 100 limit. You can claim instant Tk 20 - Tk 50 emergency credit anytime.',
-        isUser: false,
-        actionLabel: 'Open Emergency Balance',
-        actionType: AiQuickActionType.emergency,
-      );
-    }
-    if (lower.contains('profile') ||
-        lower.contains('setup') ||
-        lower.contains('email') ||
-        lower.contains('account')) {
-      final status = state.user.profileCompleted
-          ? '100% completed'
-          : 'pending email & auto-pay setup (earn +100 GP Points)';
-      return AiChatMessage(
-        id: id,
-        text:
-            'Your profile for ${state.user.name} (${state.user.phoneNumber}) is currently $status. Customize your avatar theme, email, and Auto-Pay in Profile Setup.',
-        isUser: false,
-        actionLabel: 'Open Profile Setup',
-        actionType: AiQuickActionType.profileSetup,
-      );
-    }
-    if (lower.contains('flexi') || lower.contains('custom')) {
-      return AiChatMessage(
-        id: id,
-        text:
-            'Flexiplan lets you pick exact MB/GB, voice minutes, SMS, and validity days for yourself or as a gift.',
-        isUser: false,
-        actionLabel: 'Launch Flexiplan',
-        actionType: AiQuickActionType.flexiplan,
-      );
-    }
-    return AiChatMessage(
-      id: id,
-      text:
-          "I checked your account (Tk ${bal.mainBalanceBdt.toStringAsFixed(2)}, ${(bal.internetVolumeMb / 1024.0).toStringAsFixed(1)} GB left). Try asking about '5G data deal', 'gift pack', 'GP Points', or 'profile setup'.",
-      isUser: false,
-      actionLabel: 'Explore Flexiplan',
-      actionType: AiQuickActionType.flexiplan,
-    );
+    });
+    _scrollToBottom();
   }
 
   @override
@@ -247,219 +256,295 @@ class _AiAgentScreenState extends State<AiAgentScreen>
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Scaffold(
-      body: Column(
-        children: [
-          WalletTopBar(
-            title: 'myGP AI Agent',
-            subtitle: 'Smart 24/7 plan & account assistant',
-            onBack: widget.onBack,
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: WalletGradientCard(
-              colors: const [
-                AppColors.walletNavyDeep,
-                AppColors.walletNavyMid,
-                AppColors.walletBlueElectric,
-              ],
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 58,
-                    height: 58,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        AnimatedBuilder(
-                          animation: _orbController,
-                          builder: (context, _) {
-                            final phase = _orbController.value * 2 * math.pi;
-                            return CustomPaint(
-                              size: const Size(58, 58),
-                              painter: _AiOrbPainter(phase: phase),
-                            );
-                          },
-                        ),
-                        const WalletIconBadge(
-                          icon: Icons.auto_awesome_rounded,
-                          tint: Colors.white,
-                          size: 38,
-                        ),
-                      ],
+    return AnimatedBuilder(
+      animation: _config,
+      builder: (context, _) {
+        final activeAiLabel = _config.hasLiveAiKey
+            ? '${_config.aiProvider.shortLabel} (${_config.aiModel})'
+            : 'Smart Local Agent (Tap key icon to add free Gemini/Groq key)';
+
+        return Scaffold(
+          body: Column(
+            children: [
+              WalletTopBar(
+                title: 'myGP AI Agent',
+                subtitle: activeAiLabel,
+                onBack: widget.onBack,
+                actions: [
+                  IconButton(
+                    key: const Key('ai_api_settings_button'),
+                    tooltip: 'Configure Free AI API Key',
+                    onPressed: () => showIntegrationsSettingsSheet(
+                      context,
+                      initialSection: SettingsFocusSection.ai,
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'MYGP AI ASSISTANT',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white.withValues(alpha: 0.8),
-                          ),
-                        ),
-                        Text(
-                          'Tk ${widget.state.balanceInfo.mainBalanceBdt.toStringAsFixed(2)}  |  ${(widget.state.balanceInfo.internetVolumeMb / 1024.0).toStringAsFixed(1)} GB  |  ${widget.state.user.gpPoints} pts',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
+                    icon: Icon(
+                      CupertinoIcons.slider_horizontal_3,
+                      size: 19,
+                      color: _config.hasLiveAiKey
+                          ? AppColors.gpGreenAccent
+                          : scheme.primary,
                     ),
                   ),
                 ],
               ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: ListView.separated(
-              controller: _scrollController,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              itemCount: _messages.length + (_isThinking ? 1 : 0),
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                if (_isThinking && index == _messages.length) {
-                  return AnimatedBuilder(
-                    animation: _orbController,
-                    builder: (context, _) {
-                      return _AiTypingIndicator(
-                        phase: _orbController.value * 2 * math.pi,
-                      );
-                    },
-                  );
-                }
-                final msg = _messages[index];
-                return _AiChatBubble(
-                  message: msg,
-                  onActionClick: widget.onNavigateAction,
-                );
-              },
-            ),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              color: scheme.surface,
-              border: Border(
-                top: BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: 0.6),
-                  width: 0.8,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: WalletGradientCard(
+                  colors: const [
+                    AppColors.walletNavyDeep,
+                    AppColors.walletNavyMid,
+                    AppColors.walletBlueElectric,
+                  ],
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 58,
+                        height: 58,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            AnimatedBuilder(
+                              animation: _orbController,
+                              builder: (context, _) {
+                                final phase =
+                                    _orbController.value * 2 * math.pi;
+                                return CustomPaint(
+                                  size: const Size(58, 58),
+                                  painter: _AiOrbPainter(phase: phase),
+                                );
+                              },
+                            ),
+                            const WalletIconBadge(
+                              icon: Icons.auto_awesome_rounded,
+                              tint: Colors.white,
+                              size: 38,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  _config.hasLiveAiKey
+                                      ? _config.aiProvider.shortLabel
+                                          .toUpperCase()
+                                      : 'MYGP AI AGENT',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color:
+                                        Colors.white.withValues(alpha: 0.85),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                InkWell(
+                                  onTap: () => showIntegrationsSettingsSheet(
+                                    context,
+                                    initialSection: SettingsFocusSection.ai,
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(5),
+                                      color: _config.hasLiveAiKey
+                                          ? AppColors.gpGreenAccent
+                                              .withValues(alpha: 0.35)
+                                          : Colors.white
+                                              .withValues(alpha: 0.16),
+                                    ),
+                                    child: Text(
+                                      _config.hasLiveAiKey
+                                          ? 'API ACTIVE'
+                                          : '+ ADD FREE KEY',
+                                      style: const TextStyle(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'Tk ${widget.state.balanceInfo.mainBalanceBdt.toStringAsFixed(2)}  |  ${(widget.state.balanceInfo.internetVolumeMb / 1024.0).toStringAsFixed(1)} GB  |  ${widget.state.user.gpPoints} pts',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 10,
-                  offset: const Offset(0, -3),
-                ),
-              ],
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: _quickPrompts.map((chip) {
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: GestureDetector(
-                              onTap: () => _submitQuery(chip),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  color: scheme.primaryContainer
-                                      .withValues(alpha: 0.7),
-                                  border: Border.all(
-                                    color:
-                                        scheme.primary.withValues(alpha: 0.25),
-                                    width: 0.8,
-                                  ),
-                                ),
-                                child: Text(
-                                  chip,
-                                  style: theme.textTheme.labelMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: scheme.primary,
-                                  ),
-                                ),
-                              ),
-                            ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: ListView.separated(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  itemCount: _messages.length + (_isThinking ? 1 : 0),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    if (_isThinking && index == _messages.length) {
+                      return AnimatedBuilder(
+                        animation: _orbController,
+                        builder: (context, _) {
+                          return _AiTypingIndicator(
+                            phase: _orbController.value * 2 * math.pi,
                           );
-                        }).toList(),
-                      ),
+                        },
+                      );
+                    }
+                    final msg = _messages[index];
+                    return _AiChatBubble(
+                      message: msg,
+                      isBusy: _isExecutingTask,
+                      onActionClick: widget.onNavigateAction,
+                      onExecuteTask: _handleTaskTap,
+                    );
+                  },
+                ),
+              ),
+              Container(
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  border: Border(
+                    top: BorderSide(
+                      color: scheme.outlineVariant.withValues(alpha: 0.6),
+                      width: 0.8,
                     ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _promptController,
-                            onChanged: (_) => setState(() {}),
-                            onSubmitted: _submitQuery,
-                            textInputAction: TextInputAction.send,
-                            decoration: InputDecoration(
-                              hintText: 'Ask AI about packs, balance, gifts...',
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 12,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        GestureDetector(
-                          onTap: _promptController.text.trim().isNotEmpty &&
-                                  !_isThinking
-                              ? () => _submitQuery(_promptController.text)
-                              : null,
-                          child: Container(
-                            width: 50,
-                            height: 50,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: _promptController.text.trim().isNotEmpty &&
-                                      !_isThinking
-                                  ? AppColors.walletBlueElectric
-                                  : scheme.surfaceContainerHighest,
-                            ),
-                            child: Icon(
-                              Icons.send_rounded,
-                              size: 20,
-                              color: _promptController.text.trim().isNotEmpty &&
-                                      !_isThinking
-                                  ? Colors.white
-                                  : scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 10,
+                      offset: const Offset(0, -3),
                     ),
                   ],
                 ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: _quickPrompts.map((chip) {
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: GestureDetector(
+                                  onTap: () => _submitQuery(chip),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(14),
+                                      color: scheme.primaryContainer
+                                          .withValues(alpha: 0.7),
+                                      border: Border.all(
+                                        color: scheme.primary
+                                            .withValues(alpha: 0.25),
+                                        width: 0.8,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      chip,
+                                      style:
+                                          theme.textTheme.labelMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: scheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _promptController,
+                                onChanged: (_) => setState(() {}),
+                                onSubmitted: _submitQuery,
+                                textInputAction: TextInputAction.send,
+                                decoration: InputDecoration(
+                                  hintText:
+                                      'Ask AI or give a task (recharge, buy pack, pay bill...)',
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            GestureDetector(
+                              onTap:
+                                  _promptController.text.trim().isNotEmpty &&
+                                          !_isThinking
+                                      ? () => _submitQuery(_promptController.text)
+                                      : null,
+                              child: Container(
+                                width: 50,
+                                height: 50,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: _promptController.text
+                                              .trim()
+                                              .isNotEmpty &&
+                                          !_isThinking
+                                      ? AppColors.walletBlueElectric
+                                      : scheme.surfaceContainerHighest,
+                                ),
+                                child: Icon(
+                                  Icons.send_rounded,
+                                  size: 20,
+                                  color: _promptController.text
+                                              .trim()
+                                              .isNotEmpty &&
+                                          !_isThinking
+                                      ? Colors.white
+                                      : scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -510,11 +595,15 @@ class _AiOrbPainter extends CustomPainter {
 class _AiChatBubble extends StatelessWidget {
   const _AiChatBubble({
     required this.message,
+    required this.isBusy,
     required this.onActionClick,
+    required this.onExecuteTask,
   });
 
   final AiChatMessage message;
+  final bool isBusy;
   final ValueChanged<AiQuickActionType> onActionClick;
+  final ValueChanged<AiTaskCommand> onExecuteTask;
 
   @override
   Widget build(BuildContext context) {
@@ -525,7 +614,7 @@ class _AiChatBubble extends StatelessWidget {
       alignment:
           message.isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 310),
+        constraints: const BoxConstraints(maxWidth: 315),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -554,13 +643,49 @@ class _AiChatBubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (!message.isUser && message.providerBadge != null) ...[
+                Text(
+                  message.providerBadge!.toUpperCase(),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                    color: scheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+              ],
               Text(
                 message.text,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: message.isUser ? Colors.white : scheme.onSurface,
                 ),
               ),
-              if (!message.isUser &&
+              if (!message.isUser && message.task != null) ...[
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  onPressed: isBusy ? null : () => onExecuteTask(message.task!),
+                  icon: const Icon(CupertinoIcons.bolt_fill, size: 15),
+                  label: Text(
+                    message.task!.actionLabel,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF0E6E52),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ] else if (!message.isUser &&
                   message.actionLabel != null &&
                   message.actionType != null) ...[
                 const SizedBox(height: 10),
