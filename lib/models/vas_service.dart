@@ -25,4 +25,26 @@ class VasService {
       isActive: isActive ?? this.isActive,
     );
   }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'title': title,
+      'description': description,
+      'priceText': priceText,
+      'category': category,
+      'isActive': isActive,
+    };
+  }
+
+  factory VasService.fromMap(Map<String, dynamic> map) {
+    return VasService(
+      id: map['id'] as String? ?? '',
+      title: map['title'] as String? ?? '',
+      description: map['description'] as String? ?? '',
+      priceText: map['priceText'] as String? ?? '',
+      category: map['category'] as String? ?? '',
+      isActive: map['isActive'] as bool? ?? false,
+    );
+  }
 }

@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import '../models/models.dart';
+import '../services/mygp_backend_repository.dart';
 import 'action_result.dart';
 
 class HomeState {
@@ -123,16 +125,86 @@ class HomeController extends ChangeNotifier {
   HomeController({
     this.asyncDelay = const Duration(milliseconds: 500),
     bool autoLoad = true,
-  }) {
+    MyGpBackendRepository? repository,
+  }) : _repository = repository ?? InMemoryBackendRepository() {
     if (autoLoad) {
       loadHomeData();
     }
   }
 
   final Duration asyncDelay;
+  final MyGpBackendRepository _repository;
   HomeState _state = const HomeState();
 
   HomeState get state => _state;
+
+  void hydrateSession(BackendSessionData session) {
+    final activeVasIds = session.vasActiveIds.toSet();
+    final subscribedLifestyleIds = session.lifestyleSubscribedIds.toSet();
+    _state = _state.copyWith(
+      user: session.user,
+      balanceInfo: session.balanceInfo,
+      fnfNumbers: session.fnfNumbers,
+      dailySpinClaimed: session.dailySpinClaimed,
+      esimActive: session.esimActive,
+      roamingEnabled: session.roamingEnabled,
+      roamingCountry: session.roamingCountry,
+      transactions: session.transactions.isNotEmpty
+          ? session.transactions
+          : _state.transactions,
+      notifications: session.notifications.isNotEmpty
+          ? session.notifications
+          : _state.notifications,
+      vasServices: _state.vasServices
+          .map(
+            (vas) => vas.copyWith(isActive: activeVasIds.contains(vas.id)),
+          )
+          .toList(),
+      lifestyleItems: _state.lifestyleItems
+          .map(
+            (item) => item.copyWith(
+              isSubscribed: subscribedLifestyleIds.contains(item.id),
+            ),
+          )
+          .toList(),
+    );
+    notifyListeners();
+  }
+
+  void _persistState({
+    TransactionItem? transaction,
+    NotificationItem? notification,
+  }) {
+    if (!_repository.isCloudEnabled) return;
+    final vasIds = _state.vasServices
+        .where((vas) => vas.isActive)
+        .map((vas) => vas.id)
+        .toList();
+    final lifestyleIds = _state.lifestyleItems
+        .where((item) => item.isSubscribed)
+        .map((item) => item.id)
+        .toList();
+
+    unawaited(
+      _repository.syncUserState(
+        user: _state.user,
+        balanceInfo: _state.balanceInfo,
+        fnfNumbers: _state.fnfNumbers,
+        dailySpinClaimed: _state.dailySpinClaimed,
+        esimActive: _state.esimActive,
+        roamingEnabled: _state.roamingEnabled,
+        roamingCountry: _state.roamingCountry,
+        vasActiveIds: vasIds,
+        lifestyleSubscribedIds: lifestyleIds,
+      ),
+    );
+    if (transaction != null) {
+      unawaited(_repository.recordTransaction(transaction));
+    }
+    if (notification != null) {
+      unawaited(_repository.recordNotification(notification));
+    }
+  }
 
   Future<void> loadHomeData() async {
     _state = _state.copyWith(isLoading: true);
@@ -586,13 +658,51 @@ class HomeController extends ChangeNotifier {
       featuredPacks: packs,
       allPacks: extendedPacks,
       specialOffers: offers,
-      transactions: demoTransactions,
-      notifications: demoNotifications,
+      transactions: _state.transactions.isNotEmpty
+          ? _state.transactions
+          : demoTransactions,
+      notifications: _state.notifications.isNotEmpty
+          ? _state.notifications
+          : demoNotifications,
       vasServices: demoVas,
       rewardOffers: demoRewards,
       lifestyleItems: demoLifestyle,
     );
     notifyListeners();
+
+    if (_repository.isCloudEnabled) {
+      final catalog = await _repository.fetchCatalog();
+      if (catalog != null) {
+        final hasUpdates = catalog.packs.isNotEmpty ||
+            catalog.offers.isNotEmpty ||
+            catalog.rewards.isNotEmpty ||
+            catalog.vasServices.isNotEmpty ||
+            catalog.lifestyleItems.isNotEmpty;
+        if (hasUpdates) {
+          _state = _state.copyWith(
+            allPacks: catalog.packs.isNotEmpty
+                ? catalog.packs
+                : _state.allPacks,
+            featuredPacks: catalog.packs.isNotEmpty
+                ? catalog.packs.take(4).toList()
+                : _state.featuredPacks,
+            specialOffers: catalog.offers.isNotEmpty
+                ? catalog.offers
+                : _state.specialOffers,
+            rewardOffers: catalog.rewards.isNotEmpty
+                ? catalog.rewards
+                : _state.rewardOffers,
+            vasServices: catalog.vasServices.isNotEmpty
+                ? catalog.vasServices
+                : _state.vasServices,
+            lifestyleItems: catalog.lifestyleItems.isNotEmpty
+                ? catalog.lifestyleItems
+                : _state.lifestyleItems,
+          );
+          notifyListeners();
+        }
+      }
+    }
   }
 
   void selectTab(int tabIndex) {
@@ -654,6 +764,7 @@ class HomeController extends ChangeNotifier {
         gpPoints: _state.user.gpPoints + bonusPoints,
       ),
     );
+    _persistState();
     notifyListeners();
 
     if (bonusPoints > 0) {
@@ -678,6 +789,7 @@ class HomeController extends ChangeNotifier {
         mainBalanceBdt: _state.balanceInfo.mainBalanceBdt + 50.0,
       ),
     );
+    _persistState();
     notifyListeners();
   }
 
@@ -732,6 +844,7 @@ class HomeController extends ChangeNotifier {
       transactions: [newTx, ..._state.transactions],
       notifications: [newNotif, ..._state.notifications],
     );
+    _persistState(transaction: newTx, notification: newNotif);
     notifyListeners();
 
     return ActionResult.success(
@@ -782,6 +895,7 @@ class HomeController extends ChangeNotifier {
       ),
       transactions: [newTx, ..._state.transactions],
     );
+    _persistState(transaction: newTx);
     notifyListeners();
 
     return ActionResult.success(
@@ -845,6 +959,7 @@ class HomeController extends ChangeNotifier {
       transactions: [newTx, ..._state.transactions],
       notifications: [newNotif, ..._state.notifications],
     );
+    _persistState(transaction: newTx, notification: newNotif);
     notifyListeners();
 
     return ActionResult.success(
@@ -884,6 +999,7 @@ class HomeController extends ChangeNotifier {
       ),
       transactions: [newTx, ..._state.transactions],
     );
+    _persistState(transaction: newTx);
     notifyListeners();
 
     return ActionResult.success(
@@ -964,6 +1080,7 @@ class HomeController extends ChangeNotifier {
       user: _state.user.copyWith(gpPoints: _state.user.gpPoints + earnedPoints),
       transactions: [newTx, ..._state.transactions],
     );
+    _persistState(transaction: newTx);
     notifyListeners();
 
     if (cleanRecipient != null) {
@@ -1016,6 +1133,7 @@ class HomeController extends ChangeNotifier {
       ),
       transactions: [newTx, ..._state.transactions],
     );
+    _persistState(transaction: newTx);
     notifyListeners();
 
     return ActionResult.success(
@@ -1048,6 +1166,7 @@ class HomeController extends ChangeNotifier {
       ),
       transactions: [newTx, ..._state.transactions],
     );
+    _persistState(transaction: newTx);
     notifyListeners();
 
     return ActionResult.success(
@@ -1083,6 +1202,7 @@ class HomeController extends ChangeNotifier {
       ),
       transactions: [newTx, ..._state.transactions],
     );
+    _persistState(transaction: newTx);
     notifyListeners();
 
     return ActionResult.success(
@@ -1100,6 +1220,7 @@ class HomeController extends ChangeNotifier {
           )
           .toList(),
     );
+    _persistState();
     notifyListeners();
   }
 
@@ -1113,6 +1234,7 @@ class HomeController extends ChangeNotifier {
           )
           .toList(),
     );
+    _persistState();
     notifyListeners();
   }
 
@@ -1131,6 +1253,7 @@ class HomeController extends ChangeNotifier {
       ),
       user: _state.user.copyWith(gpPoints: _state.user.gpPoints + 25),
     );
+    _persistState();
     notifyListeners();
 
     return ActionResult.success(
@@ -1187,6 +1310,7 @@ class HomeController extends ChangeNotifier {
       transactions: [newTx, ..._state.transactions],
       notifications: [newNotif, ..._state.notifications],
     );
+    _persistState(transaction: newTx, notification: newNotif);
     notifyListeners();
     return ActionResult.success(
       'Tk ${amountBdt.toStringAsFixed(0)} paid to $biller! (+$earnedPoints GP Points)',
@@ -1225,6 +1349,7 @@ class HomeController extends ChangeNotifier {
       user: _state.user.copyWith(gpPoints: _state.user.gpPoints + earnedPoints),
       transactions: [newTx, ..._state.transactions],
     );
+    _persistState(transaction: newTx);
     notifyListeners();
     return ActionResult.success(
       '$packTitle activated for $country! (+$earnedPoints GP Points)',
@@ -1234,6 +1359,7 @@ class HomeController extends ChangeNotifier {
   ActionResult toggleEsimProfile() {
     final nextState = !_state.esimActive;
     _state = _state.copyWith(esimActive: nextState);
+    _persistState();
     notifyListeners();
     return ActionResult.success(
       nextState
@@ -1248,14 +1374,24 @@ class HomeController extends ChangeNotifier {
           .map((n) => n.id == id ? n.copyWith(isRead: true) : n)
           .toList(),
     );
+    if (_repository.isCloudEnabled) {
+      unawaited(_repository.markNotificationRead(id));
+    }
     notifyListeners();
   }
 
   void markAllNotificationsRead() {
+    final unreadIds = _state.notifications
+        .where((n) => !n.isRead)
+        .map((n) => n.id)
+        .toList();
     _state = _state.copyWith(
       notifications:
           _state.notifications.map((n) => n.copyWith(isRead: true)).toList(),
     );
+    if (_repository.isCloudEnabled && unreadIds.isNotEmpty) {
+      unawaited(_repository.markAllNotificationsRead(unreadIds));
+    }
     notifyListeners();
   }
 
@@ -1272,6 +1408,7 @@ class HomeController extends ChangeNotifier {
     }
 
     _state = _state.copyWith(fnfNumbers: [..._state.fnfNumbers, clean]);
+    _persistState();
     notifyListeners();
     return ActionResult.success('$clean added to F&F list');
   }
@@ -1280,6 +1417,7 @@ class HomeController extends ChangeNotifier {
     _state = _state.copyWith(
       fnfNumbers: _state.fnfNumbers.where((n) => n != number).toList(),
     );
+    _persistState();
     notifyListeners();
   }
 

@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/user.dart';
 import '../services/biometric_auth_service.dart';
+import '../services/mygp_backend_repository.dart';
 
 class LoginState {
   const LoginState({
@@ -12,6 +14,7 @@ class LoginState {
     this.isLoggedIn = false,
     this.isNewUser = false,
     this.user,
+    this.sessionData,
     this.biometricCapability,
   });
 
@@ -23,6 +26,7 @@ class LoginState {
   final bool isLoggedIn;
   final bool isNewUser;
   final User? user;
+  final BackendSessionData? sessionData;
   final BiometricCapability? biometricCapability;
 
   LoginState copyWith({
@@ -36,6 +40,8 @@ class LoginState {
     bool? isNewUser,
     User? user,
     bool clearUser = false,
+    BackendSessionData? sessionData,
+    bool clearSessionData = false,
     BiometricCapability? biometricCapability,
   }) {
     return LoginState(
@@ -47,6 +53,7 @@ class LoginState {
       isLoggedIn: isLoggedIn ?? this.isLoggedIn,
       isNewUser: isNewUser ?? this.isNewUser,
       user: clearUser ? null : (user ?? this.user),
+      sessionData: clearSessionData ? null : (sessionData ?? this.sessionData),
       biometricCapability: biometricCapability ?? this.biometricCapability,
     );
   }
@@ -56,15 +63,13 @@ class LoginController extends ChangeNotifier {
   LoginController({
     this.stepDelay = const Duration(milliseconds: 800),
     BiometricAuthService? biometricService,
-  }) : _biometricService = biometricService ?? LocalBiometricAuthService();
-
-  static const Set<String> _existingDemoNumbers = {
-    '01700000000',
-    '01712345678',
-  };
+    MyGpBackendRepository? repository,
+  }) : _biometricService = biometricService ?? LocalBiometricAuthService(),
+       _repository = repository ?? InMemoryBackendRepository();
 
   final Duration stepDelay;
   final BiometricAuthService _biometricService;
+  final MyGpBackendRepository _repository;
   LoginState _state = const LoginState();
 
   LoginState get state => _state;
@@ -74,6 +79,25 @@ class LoginController extends ChangeNotifier {
     _state = _state.copyWith(biometricCapability: capability);
     notifyListeners();
     return capability;
+  }
+
+  Future<void> restoreExistingSession() async {
+    try {
+      final session = await _repository.fetchCurrentSession();
+      if (session != null) {
+        _state = _state.copyWith(
+          phoneNumber: session.user.phoneNumber,
+          isLoggedIn: true,
+          isNewUser: session.isNewUser,
+          user: session.user,
+          sessionData: session,
+          clearError: true,
+        );
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('[MYGP Firebase] Session restore skipped: $e');
+    }
   }
 
   void onPhoneNumberChanged(String newNumber) {
@@ -101,9 +125,9 @@ class LoginController extends ChangeNotifier {
 
   Future<void> sendOtp() async {
     final phone = _state.phoneNumber;
-    if (phone.length < 11) {
+    if (phone.length != 11 || !phone.startsWith('01')) {
       _state = _state.copyWith(
-        errorMessage: 'Please enter a valid 11-digit mobile number',
+        errorMessage: 'Please enter a valid 11-digit GP number starting with 01',
       );
       notifyListeners();
       return;
@@ -140,26 +164,21 @@ class LoginController extends ChangeNotifier {
       await Future<void>.delayed(stepDelay);
     }
 
-    if (otp == '1234' || otp.length == 4) {
-      final isExisting = _existingDemoNumbers.contains(_state.phoneNumber);
-      final user = User(
-        phoneNumber: _state.phoneNumber,
-        name: isExisting ? 'Arafat Hossain' : 'GP Member',
-        userType: 'Prepaid',
-        starStatus: isExisting ? 'Platinum Star' : 'Silver Star',
-        gpPoints: isExisting ? 2450 : 500,
-        profileCompleted: isExisting,
+    try {
+      final session = await _repository.authenticateWithPhone(
+        _state.phoneNumber,
       );
       _state = _state.copyWith(
         isLoading: false,
         isLoggedIn: true,
-        isNewUser: !isExisting,
-        user: user,
+        isNewUser: session.isNewUser,
+        user: session.user,
+        sessionData: session,
       );
-    } else {
+    } catch (e) {
       _state = _state.copyWith(
         isLoading: false,
-        errorMessage: 'Invalid OTP code. Please try again.',
+        errorMessage: 'Unable to connect to Firebase backend. Please retry.',
       );
     }
     notifyListeners();
@@ -178,24 +197,25 @@ class LoginController extends ChangeNotifier {
 
     final outcome = await _biometricService.authenticate(method: method);
     if (outcome.isAuthenticated) {
-      final phone = _state.phoneNumber.length == 11
-          ? _state.phoneNumber
-          : '01712345678';
-      final user = User(
-        phoneNumber: phone,
-        name: 'Arafat Hossain',
-        userType: 'Prepaid',
-        starStatus: 'Platinum Star',
-        gpPoints: 2450,
-      );
-      _state = _state.copyWith(
-        phoneNumber: phone,
-        isLoading: false,
-        isLoggedIn: true,
-        isNewUser: false,
-        user: user,
-        clearError: true,
-      );
+      try {
+        final session = await _repository.authenticateForBiometric(
+          _state.phoneNumber,
+        );
+        _state = _state.copyWith(
+          phoneNumber: session.user.phoneNumber,
+          isLoading: false,
+          isLoggedIn: true,
+          isNewUser: session.isNewUser,
+          user: session.user,
+          sessionData: session,
+          clearError: true,
+        );
+      } catch (e) {
+        _state = _state.copyWith(
+          isLoading: false,
+          errorMessage: 'Firebase biometric sync failed. Please retry.',
+        );
+      }
     } else {
       _state = _state.copyWith(isLoading: false);
     }
@@ -209,6 +229,7 @@ class LoginController extends ChangeNotifier {
   }
 
   void logout() {
+    unawaited(_repository.signOut());
     _state = const LoginState();
     notifyListeners();
   }

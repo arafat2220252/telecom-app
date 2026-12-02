@@ -90,4 +90,43 @@ class User {
       profileCompleted: profileCompleted ?? this.profileCompleted,
     );
   }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'phoneNumber': phoneNumber,
+      'name': name,
+      'userType': userType,
+      'starStatus': starStatus,
+      'gpPoints': gpPoints,
+      'isEmergencyBalanceAvailable': isEmergencyBalanceAvailable,
+      'email': email,
+      'avatarColorIndex': avatarColorIndex,
+      'avatarStyle': avatarStyle,
+      'avatarSeed': avatarSeed,
+      'avatarPhotoBase64': avatarPhotoBase64,
+      'autoPayEnabled': autoPayEnabled,
+      'nidVerified': nidVerified,
+      'profileCompleted': profileCompleted,
+    };
+  }
+
+  factory User.fromMap(Map<String, dynamic> map) {
+    return User(
+      phoneNumber: map['phoneNumber'] as String? ?? '01700000000',
+      name: map['name'] as String? ?? 'GP Member',
+      userType: map['userType'] as String? ?? 'Prepaid',
+      starStatus: map['starStatus'] as String? ?? 'Silver Star',
+      gpPoints: (map['gpPoints'] as num?)?.toInt() ?? 500,
+      isEmergencyBalanceAvailable:
+          map['isEmergencyBalanceAvailable'] as bool? ?? true,
+      email: map['email'] as String? ?? '',
+      avatarColorIndex: (map['avatarColorIndex'] as num?)?.toInt() ?? 0,
+      avatarStyle: map['avatarStyle'] as String? ?? 'initials',
+      avatarSeed: (map['avatarSeed'] as num?)?.toInt() ?? 1,
+      avatarPhotoBase64: map['avatarPhotoBase64'] as String? ?? '',
+      autoPayEnabled: map['autoPayEnabled'] as bool? ?? false,
+      nidVerified: map['nidVerified'] as bool? ?? true,
+      profileCompleted: map['profileCompleted'] as bool? ?? false,
+    );
+  }
 }

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "251399244168",
+    "project_id": "mobile-app-bae5f",
+    "storage_bucket": "mobile-app-bae5f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:251399244168:android:a1dd25f24c4aeb426c123d",
+        "android_client_info": {
+          "package_name": "com.arafat.mygp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDy2o6XiHve8KxfCUGhsYU46YWP1kWIQaY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

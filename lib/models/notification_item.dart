@@ -25,4 +25,26 @@ class NotificationItem {
       isRead: isRead ?? this.isRead,
     );
   }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'title': title,
+      'message': message,
+      'timeText': timeText,
+      'category': category,
+      'isRead': isRead,
+    };
+  }
+
+  factory NotificationItem.fromMap(Map<String, dynamic> map) {
+    return NotificationItem(
+      id: map['id'] as String? ?? '',
+      title: map['title'] as String? ?? '',
+      message: map['message'] as String? ?? '',
+      timeText: map['timeText'] as String? ?? 'Just now',
+      category: map['category'] as String? ?? 'Account',
+      isRead: map['isRead'] as bool? ?? false,
+    );
+  }
 }

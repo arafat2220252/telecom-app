@@ -2,8 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:mygp/controllers/home_controller.dart';
 import 'package:mygp/controllers/login_controller.dart';
-import 'package:mygp/models/transaction_item.dart';
+import 'package:mygp/models/models.dart';
 import 'package:mygp/services/biometric_auth_service.dart';
+import 'package:mygp/services/mygp_backend_repository.dart';
 
 class _FakeBiometricAuthService implements BiometricAuthService {
   _FakeBiometricAuthService({
@@ -359,5 +360,85 @@ void main() {
       expect(controller.state.roamingEnabled, isTrue);
       expect(controller.state.roamingCountry, 'UAE');
     });
+
+    test('model toMap/fromMap roundtrips and cloud repository syncs mutations',
+        () async {
+      final spyRepo = _SpyCloudBackendRepository();
+      final cloudHome = HomeController(
+        asyncDelay: Duration.zero,
+        autoLoad: false,
+        repository: spyRepo,
+      );
+      addTearDown(cloudHome.dispose);
+      await cloudHome.loadHomeData();
+
+      final session = await spyRepo.authenticateWithPhone('01799887766');
+      cloudHome.hydrateSession(session);
+      expect(cloudHome.state.user.phoneNumber, '01799887766');
+
+      final rechargeRes = cloudHome.rechargeBalance(100.0, '01799887766', 'bKash');
+      expect(rechargeRes.isSuccess, isTrue);
+      expect(spyRepo.syncCount, greaterThanOrEqualTo(1));
+      expect(spyRepo.recordedTransactions, hasLength(1));
+      expect(spyRepo.recordedNotifications, hasLength(1));
+
+      final userRoundtrip = User.fromMap(cloudHome.state.user.toMap());
+      expect(userRoundtrip.phoneNumber, '01799887766');
+      expect(userRoundtrip.gpPoints, cloudHome.state.user.gpPoints);
+
+      final balRoundtrip = BalanceInfo.fromMap(cloudHome.state.balanceInfo.toMap());
+      expect(balRoundtrip.mainBalanceBdt, cloudHome.state.balanceInfo.mainBalanceBdt);
+
+      final txRoundtrip = TransactionItem.fromMap(
+        spyRepo.recordedTransactions.first.toMap(),
+      );
+      expect(txRoundtrip.type, TransactionType.recharge);
+      expect(txRoundtrip.recipientNumber, '01799887766');
+    });
   });
+}
+
+class _SpyCloudBackendRepository extends InMemoryBackendRepository {
+  int syncCount = 0;
+  final List<TransactionItem> recordedTransactions = [];
+  final List<NotificationItem> recordedNotifications = [];
+
+  @override
+  bool get isCloudEnabled => true;
+
+  @override
+  Future<void> syncUserState({
+    required User user,
+    required BalanceInfo balanceInfo,
+    required List<String> fnfNumbers,
+    required bool dailySpinClaimed,
+    required bool esimActive,
+    required bool roamingEnabled,
+    required String roamingCountry,
+    required List<String> vasActiveIds,
+    required List<String> lifestyleSubscribedIds,
+  }) async {
+    syncCount++;
+    await super.syncUserState(
+      user: user,
+      balanceInfo: balanceInfo,
+      fnfNumbers: fnfNumbers,
+      dailySpinClaimed: dailySpinClaimed,
+      esimActive: esimActive,
+      roamingEnabled: roamingEnabled,
+      roamingCountry: roamingCountry,
+      vasActiveIds: vasActiveIds,
+      lifestyleSubscribedIds: lifestyleSubscribedIds,
+    );
+  }
+
+  @override
+  Future<void> recordTransaction(TransactionItem transaction) async {
+    recordedTransactions.add(transaction);
+  }
+
+  @override
+  Future<void> recordNotification(NotificationItem notification) async {
+    recordedNotifications.add(notification);
+  }
 }

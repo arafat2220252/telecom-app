@@ -1,8 +1,11 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'controllers/home_controller.dart';
 import 'controllers/login_controller.dart';
+import 'firebase_options.dart';
 import 'models/models.dart';
 import 'services/biometric_auth_service.dart';
+import 'services/mygp_backend_repository.dart';
 import 'theme/app_theme.dart';
 import 'ui/components/dark_mode_starfall.dart';
 import 'ui/screens/ai_agent_screen.dart';
@@ -25,7 +28,17 @@ import 'ui/screens/recharge_screen.dart';
 import 'ui/screens/roaming_esim_screen.dart';
 import 'ui/screens/vas_services_screen.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    }
+  } catch (e) {
+    debugPrint('[MYGP Firebase] Init skipped/fallback: $e');
+  }
   runApp(const MyGpApp());
 }
 
@@ -35,11 +48,13 @@ class MyGpApp extends StatefulWidget {
     this.loginStepDelay = const Duration(milliseconds: 800),
     this.homeAsyncDelay = const Duration(milliseconds: 500),
     this.biometricService,
+    this.backendRepository,
   });
 
   final Duration loginStepDelay;
   final Duration homeAsyncDelay;
   final BiometricAuthService? biometricService;
+  final MyGpBackendRepository? backendRepository;
 
   @override
   State<MyGpApp> createState() => _MyGpAppState();
@@ -47,42 +62,68 @@ class MyGpApp extends StatefulWidget {
 
 class _MyGpAppState extends State<MyGpApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  late final MyGpBackendRepository _backendRepository;
   late final LoginController _loginController;
   late final HomeController _homeController;
   ThemeMode _themeMode = ThemeMode.system;
   bool _wasLoggedIn = false;
 
+  MyGpBackendRepository _resolveRepository() {
+    if (widget.backendRepository != null) {
+      return widget.backendRepository!;
+    }
+    try {
+      if (Firebase.apps.isNotEmpty) {
+        return FirebaseBackendRepository();
+      }
+    } catch (_) {}
+    return InMemoryBackendRepository();
+  }
+
   @override
   void initState() {
     super.initState();
+    _backendRepository = _resolveRepository();
     _loginController = LoginController(
       stepDelay: widget.loginStepDelay,
       biometricService: widget.biometricService,
+      repository: _backendRepository,
     );
-    _homeController = HomeController(asyncDelay: widget.homeAsyncDelay);
+    _homeController = HomeController(
+      asyncDelay: widget.homeAsyncDelay,
+      repository: _backendRepository,
+    );
     _loginController.addListener(_syncLoginUserToHome);
     _loginController.checkBiometrics();
+    if (_backendRepository.isCloudEnabled) {
+      _loginController.restoreExistingSession();
+    }
   }
 
   void _syncLoginUserToHome() {
     final loginState = _loginController.state;
     if (loginState.isLoggedIn && !_wasLoggedIn) {
       _wasLoggedIn = true;
-      final loggedUser = loginState.user;
-      if (loggedUser != null) {
-        _homeController.updateUser(
-          _homeController.state.user.copyWith(
-            phoneNumber: loggedUser.phoneNumber,
-            name: loggedUser.name,
-            email: loggedUser.email.isNotEmpty
-                ? loggedUser.email
-                : _homeController.state.user.email,
-            userType: loggedUser.userType,
-            starStatus: loggedUser.starStatus,
-            gpPoints: loggedUser.gpPoints,
-            profileCompleted: loggedUser.profileCompleted,
-          ),
-        );
+      final session = loginState.sessionData;
+      if (session != null) {
+        _homeController.hydrateSession(session);
+      } else {
+        final loggedUser = loginState.user;
+        if (loggedUser != null) {
+          _homeController.updateUser(
+            _homeController.state.user.copyWith(
+              phoneNumber: loggedUser.phoneNumber,
+              name: loggedUser.name,
+              email: loggedUser.email.isNotEmpty
+                  ? loggedUser.email
+                  : _homeController.state.user.email,
+              userType: loggedUser.userType,
+              starStatus: loggedUser.starStatus,
+              gpPoints: loggedUser.gpPoints,
+              profileCompleted: loggedUser.profileCompleted,
+            ),
+          );
+        }
       }
       _homeController.selectTab(0);
     } else if (!loginState.isLoggedIn) {
