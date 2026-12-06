@@ -174,7 +174,19 @@ class _IntegrationsSettingsSheetState
                   return ChoiceChip(
                     label: Text(mode.shortLabel),
                     selected: selected,
-                    onSelected: (_) => setState(() => _otpProvider = mode),
+                    onSelected: (_) => setState(() {
+                      final prevMode = _otpProvider;
+                      _otpProvider = mode;
+                      if (mode != prevMode) {
+                        final presetKey = _config.apiKeyForProvider(mode);
+                        if (presetKey.isNotEmpty) {
+                          _smsApiKeyController.text = presetKey;
+                        } else if (_smsApiKeyController.text ==
+                            _config.apiKeyForProvider(prevMode)) {
+                          _smsApiKeyController.clear();
+                        }
+                      }
+                    }),
                   );
                 }).toList(),
               ),

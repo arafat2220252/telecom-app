@@ -500,6 +500,42 @@ void main() {
         provider: OtpProviderMode.greenWebSms,
       );
       expect(greenVerify.success, isTrue);
+
+      String capturedAlphaOtp = '';
+      final alphaClient = MockClient((request) async {
+        expect(request.url.host, 'api.sms.net.bd');
+        expect(request.url.path, '/sendsms');
+        expect(request.bodyFields['to'], '8801785776559');
+        expect(request.bodyFields['api_key'], isNotEmpty);
+        final msg = request.bodyFields['msg'] ?? '';
+        capturedAlphaOtp = RegExp(r'\b(\d{6})\b').firstMatch(msg)?.group(1) ?? '';
+        return http.Response(
+          jsonEncode({
+            'error': 0,
+            'msg': 'Request successfully submitted',
+            'data': {'request_id': 12345},
+          }),
+          200,
+        );
+      });
+      final alphaGateway =
+          MultiProviderOtpGatewayService(httpClient: alphaClient);
+      final alphaKey = AppIntegrationsConfig.instance
+          .apiKeyForProvider(OtpProviderMode.alphaSms);
+      expect(alphaKey, isNotEmpty);
+      final alphaSend = await alphaGateway.sendOtp(
+        phoneNumber: '01785776559',
+        provider: OtpProviderMode.alphaSms,
+        apiKey: alphaKey,
+      );
+      expect(alphaSend.success, isTrue);
+      expect(alphaSend.otpLength, 6);
+      final alphaVerify = await alphaGateway.verifyOtp(
+        phoneNumber: '01785776559',
+        otpCode: capturedAlphaOtp,
+        provider: OtpProviderMode.alphaSms,
+      );
+      expect(alphaVerify.success, isTrue);
     });
 
     test('SslCommerzService initiates Sandbox session and validates transaction',

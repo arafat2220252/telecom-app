@@ -203,9 +203,10 @@ class MultiProviderOtpGatewayService implements OtpGatewayService {
           if (e.code == 'operation-not-allowed') {
             hint =
                 'Enable Phone Sign-In in Firebase Console -> Authentication -> Sign-in method (and add test numbers or Blaze SMS).';
-          } else if (e.code == 'billing-not-enabled') {
+          } else if (e.code == 'billing-not-enabled' ||
+              (e.message?.contains('BILLING_NOT_ENABLED') ?? false)) {
             hint =
-                'Firebase real SMS requires Blaze plan or Console Phone Test Numbers. You can also use BulkSMSBD or GreenWeb SMS.';
+                'Firebase real SMS requires Blaze plan (test 01711000000 with OTP 123456 works free). Or switch gateway to Alpha SMS for live BD SMS.';
           } else if (e.code == 'too-many-requests') {
             hint = 'Too many OTP attempts. Please wait a minute and retry.';
           }

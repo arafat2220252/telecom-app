@@ -120,6 +120,10 @@ class AppIntegrationsConfig extends ChangeNotifier {
     defaultValue: '8809617612992',
   );
   static const _envGreenWebToken = String.fromEnvironment('GREENWEB_TOKEN');
+  static const _envAlphaSmsKey = String.fromEnvironment(
+    'ALPHA_SMS_API_KEY',
+    defaultValue: 'DCKIFxtlUxQu150sbtbUKD20Hz9aPZmCLTZllL0T',
+  );
 
   bool _loaded = false;
 
@@ -152,14 +156,21 @@ class AppIntegrationsConfig extends ChangeNotifier {
   OtpProviderMode get otpProvider => _otpProvider;
   String get smsApiKey {
     if (_smsApiKey.isNotEmpty) return _smsApiKey;
-    if (_otpProvider == OtpProviderMode.greenWebSms &&
-        _envGreenWebToken.isNotEmpty) {
-      return _envGreenWebToken;
+    return apiKeyForProvider(_otpProvider);
+  }
+
+  String apiKeyForProvider(OtpProviderMode mode) {
+    switch (mode) {
+      case OtpProviderMode.alphaSms:
+        return _envAlphaSmsKey;
+      case OtpProviderMode.greenWebSms:
+        return _envGreenWebToken;
+      case OtpProviderMode.bulkSmsBd:
+        return _envBulkSmsKey;
+      case OtpProviderMode.sandbox:
+      case OtpProviderMode.firebasePhone:
+        return '';
     }
-    if (_otpProvider == OtpProviderMode.bulkSmsBd && _envBulkSmsKey.isNotEmpty) {
-      return _envBulkSmsKey;
-    }
-    return '';
   }
 
   String get smsSenderId => _smsSenderId;
@@ -191,6 +202,15 @@ class AppIntegrationsConfig extends ChangeNotifier {
       }
       _smsApiKey = prefs.getString('mygp_sms_api_key') ?? _smsApiKey;
       _smsSenderId = prefs.getString('mygp_sms_sender_id') ?? _smsSenderId;
+
+      if (!prefs.containsKey('mygp_alpha_sms_seeded_v1') &&
+          _envAlphaSmsKey.isNotEmpty) {
+        _otpProvider = OtpProviderMode.alphaSms;
+        _smsApiKey = _envAlphaSmsKey;
+        await prefs.setString('mygp_otp_provider', _otpProvider.name);
+        await prefs.setString('mygp_sms_api_key', _smsApiKey);
+        await prefs.setBool('mygp_alpha_sms_seeded_v1', true);
+      }
 
       _sslCommerzStoreId =
           prefs.getString('mygp_ssl_store_id') ?? _sslCommerzStoreId;
