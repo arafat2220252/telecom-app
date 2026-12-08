@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import '../models/models.dart';
 import '../services/mygp_backend_repository.dart';
+import '../services/profile_photo_picker_service.dart';
 import 'action_result.dart';
 
 class HomeState {
@@ -135,8 +137,16 @@ class HomeController extends ChangeNotifier {
   final Duration asyncDelay;
   final MyGpBackendRepository _repository;
   HomeState _state = const HomeState();
+  StreamSubscription<List<RealtimeGiftEvent>>? _giftSub;
+  final Set<String> _processedGiftIds = <String>{};
 
   HomeState get state => _state;
+
+  @override
+  void dispose() {
+    _giftSub?.cancel();
+    super.dispose();
+  }
 
   void hydrateSession(BackendSessionData session) {
     final activeVasIds = session.vasActiveIds.toSet();
@@ -169,6 +179,97 @@ class HomeController extends ChangeNotifier {
           .toList(),
     );
     notifyListeners();
+    _startGiftListener(session.user.phoneNumber);
+    if (session.user.avatarPhotoBase64.isEmpty &&
+        session.user.avatarStyle == 'photo') {
+      unawaited(_restoreLocalProfilePhoto(session.user.phoneNumber));
+    }
+  }
+
+  Future<void> _restoreLocalProfilePhoto(String phoneNumber) async {
+    final bytes = await const ProfilePhotoPickerService()
+        .loadLocalProfilePhoto(phoneNumber);
+    if (bytes == null || bytes.isEmpty) return;
+    if (_state.user.phoneNumber != phoneNumber) return;
+    _state = _state.copyWith(
+      user: _state.user.copyWith(
+        avatarStyle: 'photo',
+        avatarPhotoBase64: base64Encode(bytes),
+      ),
+    );
+    notifyListeners();
+  }
+
+  void _startGiftListener(String phoneNumber) {
+    _giftSub?.cancel();
+    _giftSub = _repository.watchIncomingGifts(phoneNumber).listen(
+      _handleIncomingGifts,
+      onError: (e) {
+        debugPrint('[MYGP Firebase] Gift stream skipped: $e');
+      },
+    );
+  }
+
+  void _handleIncomingGifts(List<RealtimeGiftEvent> gifts) {
+    for (final gift in gifts) {
+      if (gift.id.isEmpty || _processedGiftIds.contains(gift.id)) continue;
+      _processedGiftIds.add(gift.id);
+
+      final updatedBalance = gift.giftType == 'balance'
+          ? _state.balanceInfo.copyWith(
+              mainBalanceBdt: _state.balanceInfo.mainBalanceBdt + gift.amountBdt,
+            )
+          : _state.balanceInfo.copyWith(
+              internetVolumeMb: _state.balanceInfo.internetVolumeMb + gift.dataMb,
+              totalInternetMb: math.max(
+                _state.balanceInfo.totalInternetMb,
+                _state.balanceInfo.internetVolumeMb + gift.dataMb,
+              ),
+              minutesRemaining:
+                  _state.balanceInfo.minutesRemaining + gift.minutes,
+              totalMinutes: math.max(
+                _state.balanceInfo.totalMinutes,
+                _state.balanceInfo.minutesRemaining + gift.minutes,
+              ),
+              smsRemaining: _state.balanceInfo.smsRemaining + gift.sms,
+              totalSms: math.max(
+                _state.balanceInfo.totalSms,
+                _state.balanceInfo.smsRemaining + gift.sms,
+              ),
+            );
+
+      final newNotif = NotificationItem(
+        id: 'n_gift_${gift.id}',
+        title: 'Gift Received: ${gift.title}',
+        message:
+            'From ${gift.senderName} (${gift.senderPhone}): "${gift.note}"',
+        timeText: 'Just now',
+        category: 'Gift',
+        isRead: false,
+      );
+
+      final newTx = TransactionItem(
+        id: 'tx_gift_${gift.id}',
+        title: 'Gift Received: ${gift.title}',
+        subtitle: 'From ${gift.senderPhone} - "${gift.note}"',
+        amountBdt: gift.amountBdt,
+        dateText: 'Just now',
+        type: gift.giftType == 'balance'
+            ? TransactionType.balanceTransfer
+            : TransactionType.giftSent,
+        status: 'Received',
+        recipientNumber: gift.senderPhone,
+      );
+
+      _state = _state.copyWith(
+        balanceInfo: updatedBalance,
+        notifications: [newNotif, ..._state.notifications],
+        transactions: [newTx, ..._state.transactions],
+      );
+      _persistState(transaction: newTx, notification: newNotif);
+      unawaited(_repository.markGiftClaimed(gift.id));
+      notifyListeners();
+    }
   }
 
   void _persistState({
@@ -960,10 +1061,29 @@ class HomeController extends ChangeNotifier {
       notifications: [newNotif, ..._state.notifications],
     );
     _persistState(transaction: newTx, notification: newNotif);
+    unawaited(
+      _repository.sendRealtimeGift(
+        RealtimeGiftEvent(
+          id: 'gift_$nowId',
+          senderUid: _repository.currentUid ?? 'local_${_state.user.phoneNumber}',
+          senderPhone: _state.user.phoneNumber,
+          senderName: _state.user.name,
+          recipientPhone: cleanPhone,
+          giftType: 'pack',
+          title: pack.title,
+          note: noteText,
+          amountBdt: pack.priceBdt,
+          dataMb: _parseDataMb(pack.volumeText).toInt(),
+          minutes: _parseMinutes(pack.volumeText),
+          sms: 0,
+          claimed: false,
+        ),
+      ),
+    );
     notifyListeners();
 
     return ActionResult.success(
-      'Gift (${pack.title}) delivered to $cleanPhone!',
+      'Gift (${pack.title}) delivered via Firebase to $cleanPhone!',
     );
   }
 
@@ -982,8 +1102,9 @@ class HomeController extends ChangeNotifier {
       return ActionResult.failure('Insufficient balance for transfer');
     }
 
+    final nowId = DateTime.now().microsecondsSinceEpoch;
     final newTx = TransactionItem(
-      id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
+      id: 'tx_$nowId',
       title: 'Balance Share',
       subtitle: 'Transferred to $cleanPhone',
       amountBdt: amountBdt,
@@ -992,14 +1113,43 @@ class HomeController extends ChangeNotifier {
       status: 'Success',
       recipientNumber: cleanPhone,
     );
+    final newNotif = NotificationItem(
+      id: 'n_$nowId',
+      title: 'Balance Shared',
+      message:
+          'Tk ${amountBdt.toStringAsFixed(0)} sent to $cleanPhone via Firebase.',
+      timeText: 'Just now',
+      category: 'Gift',
+      isRead: false,
+    );
 
     _state = _state.copyWith(
       balanceInfo: _state.balanceInfo.copyWith(
         mainBalanceBdt: _state.balanceInfo.mainBalanceBdt - amountBdt,
       ),
       transactions: [newTx, ..._state.transactions],
+      notifications: [newNotif, ..._state.notifications],
     );
-    _persistState(transaction: newTx);
+    _persistState(transaction: newTx, notification: newNotif);
+    unawaited(
+      _repository.sendRealtimeGift(
+        RealtimeGiftEvent(
+          id: 'share_$nowId',
+          senderUid: _repository.currentUid ?? 'local_${_state.user.phoneNumber}',
+          senderPhone: _state.user.phoneNumber,
+          senderName: _state.user.name,
+          recipientPhone: cleanPhone,
+          giftType: 'balance',
+          title: 'Tk ${amountBdt.toStringAsFixed(0)} Balance Share',
+          note: 'Instant Balance Share',
+          amountBdt: amountBdt,
+          dataMb: 0,
+          minutes: 0,
+          sms: 0,
+          claimed: false,
+        ),
+      ),
+    );
     notifyListeners();
 
     return ActionResult.success(
@@ -1064,8 +1214,9 @@ class HomeController extends ChangeNotifier {
       );
     }
 
+    final nowId = DateTime.now().microsecondsSinceEpoch;
     final newTx = TransactionItem(
-      id: 'tx_${DateTime.now().microsecondsSinceEpoch}',
+      id: 'tx_$nowId',
       title: isGift ? 'Flexiplan Gift' : 'Flexiplan Custom Bundle',
       subtitle: isGift ? 'To $cleanRecipient - $summary' : summary,
       amountBdt: priceBdt,
@@ -1074,13 +1225,48 @@ class HomeController extends ChangeNotifier {
       status: isGift ? 'Delivered' : 'Active',
       recipientNumber: cleanRecipient,
     );
+    final newNotif = isGift
+        ? NotificationItem(
+            id: 'n_$nowId',
+            title: 'Flexiplan Gift Delivered',
+            message: 'Sent $summary to $cleanRecipient via Firebase.',
+            timeText: 'Just now',
+            category: 'Gift',
+            isRead: false,
+          )
+        : null;
 
     _state = _state.copyWith(
       balanceInfo: newBalanceInfo,
       user: _state.user.copyWith(gpPoints: _state.user.gpPoints + earnedPoints),
       transactions: [newTx, ..._state.transactions],
+      notifications: newNotif != null
+          ? [newNotif, ..._state.notifications]
+          : _state.notifications,
     );
-    _persistState(transaction: newTx);
+    _persistState(transaction: newTx, notification: newNotif);
+    if (cleanRecipient != null) {
+      unawaited(
+        _repository.sendRealtimeGift(
+          RealtimeGiftEvent(
+            id: 'flexigift_$nowId',
+            senderUid:
+                _repository.currentUid ?? 'local_${_state.user.phoneNumber}',
+            senderPhone: _state.user.phoneNumber,
+            senderName: _state.user.name,
+            recipientPhone: cleanRecipient,
+            giftType: 'flexiplan',
+            title: 'Flexiplan Gift ($dataLabel)',
+            note: summary,
+            amountBdt: priceBdt,
+            dataMb: dataMb,
+            minutes: minutes,
+            sms: sms,
+            claimed: false,
+          ),
+        ),
+      );
+    }
     notifyListeners();
 
     if (cleanRecipient != null) {

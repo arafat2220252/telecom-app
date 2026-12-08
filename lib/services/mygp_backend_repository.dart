@@ -1,9 +1,60 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import '../models/models.dart';
 import 'bd_telecom_helper.dart';
+
+class RealtimeGiftEvent {
+  const RealtimeGiftEvent({
+    required this.id,
+    required this.senderUid,
+    required this.senderPhone,
+    required this.senderName,
+    required this.recipientPhone,
+    required this.giftType,
+    required this.title,
+    required this.note,
+    required this.amountBdt,
+    required this.dataMb,
+    required this.minutes,
+    required this.sms,
+    required this.claimed,
+  });
+
+  final String id;
+  final String senderUid;
+  final String senderPhone;
+  final String senderName;
+  final String recipientPhone;
+  final String giftType;
+  final String title;
+  final String note;
+  final double amountBdt;
+  final int dataMb;
+  final int minutes;
+  final int sms;
+  final bool claimed;
+
+  factory RealtimeGiftEvent.fromMap(Map<String, dynamic> map) {
+    return RealtimeGiftEvent(
+      id: map['id'] as String? ?? '',
+      senderUid: map['senderUid'] as String? ?? '',
+      senderPhone: map['senderPhone'] as String? ?? '',
+      senderName: map['senderName'] as String? ?? 'MYGP Friend',
+      recipientPhone: map['recipientPhone'] as String? ?? '',
+      giftType: map['giftType'] as String? ?? 'pack',
+      title: map['title'] as String? ?? 'Gift Pack',
+      note: map['note'] as String? ?? '',
+      amountBdt: (map['amountBdt'] as num?)?.toDouble() ?? 0.0,
+      dataMb: (map['dataMb'] as num?)?.toInt() ?? 0,
+      minutes: (map['minutes'] as num?)?.toInt() ?? 0,
+      sms: (map['sms'] as num?)?.toInt() ?? 0,
+      claimed: map['claimed'] as bool? ?? false,
+    );
+  }
+}
 
 class BackendSessionData {
   const BackendSessionData({
@@ -78,6 +129,9 @@ abstract class MyGpBackendRepository {
   Future<void> recordNotification(NotificationItem notification);
   Future<void> markNotificationRead(String notificationId);
   Future<void> markAllNotificationsRead(List<String> notificationIds);
+  Future<void> sendRealtimeGift(RealtimeGiftEvent gift);
+  Stream<List<RealtimeGiftEvent>> watchIncomingGifts(String phoneNumber);
+  Future<void> markGiftClaimed(String giftId);
   Future<void> signOut();
 }
 
@@ -88,6 +142,9 @@ class InMemoryBackendRepository implements MyGpBackendRepository {
   };
 
   final Map<String, BackendSessionData> _sessions = {};
+  final List<RealtimeGiftEvent> _giftQueue = [];
+  final StreamController<String> _giftUpdates =
+      StreamController<String>.broadcast();
   String? _currentUid;
 
   @override
@@ -186,6 +243,50 @@ class InMemoryBackendRepository implements MyGpBackendRepository {
 
   @override
   Future<void> markAllNotificationsRead(List<String> notificationIds) async {}
+
+  @override
+  Future<void> sendRealtimeGift(RealtimeGiftEvent gift) async {
+    _giftQueue.add(gift);
+    _giftUpdates.add(gift.recipientPhone);
+  }
+
+  @override
+  Stream<List<RealtimeGiftEvent>> watchIncomingGifts(String phoneNumber) async* {
+    List<RealtimeGiftEvent> currentForPhone() => _giftQueue
+        .where((g) => g.recipientPhone == phoneNumber && !g.claimed)
+        .toList();
+
+    yield currentForPhone();
+    await for (final updatedPhone in _giftUpdates.stream) {
+      if (updatedPhone == phoneNumber) {
+        yield currentForPhone();
+      }
+    }
+  }
+
+  @override
+  Future<void> markGiftClaimed(String giftId) async {
+    for (var i = 0; i < _giftQueue.length; i++) {
+      final g = _giftQueue[i];
+      if (g.id == giftId) {
+        _giftQueue[i] = RealtimeGiftEvent(
+          id: g.id,
+          senderUid: g.senderUid,
+          senderPhone: g.senderPhone,
+          senderName: g.senderName,
+          recipientPhone: g.recipientPhone,
+          giftType: g.giftType,
+          title: g.title,
+          note: g.note,
+          amountBdt: g.amountBdt,
+          dataMb: g.dataMb,
+          minutes: g.minutes,
+          sms: g.sms,
+          claimed: true,
+        );
+      }
+    }
+  }
 
   @override
   Future<void> signOut() async {
@@ -628,6 +729,57 @@ class FirebaseBackendRepository implements MyGpBackendRepository {
       await batch.commit();
     } catch (e) {
       debugPrint('[MYGP Firebase] Failed to mark all notifications read: $e');
+    }
+  }
+
+  @override
+  Future<void> sendRealtimeGift(RealtimeGiftEvent gift) async {
+    final uid = currentUid;
+    if (uid == null) return;
+    try {
+      await _firestore.collection('gifts').doc(gift.id).set({
+        'id': gift.id,
+        'senderUid': uid,
+        'senderPhone': gift.senderPhone,
+        'senderName': gift.senderName,
+        'recipientPhone': gift.recipientPhone,
+        'giftType': gift.giftType,
+        'title': gift.title,
+        'note': gift.note,
+        'amountBdt': gift.amountBdt,
+        'dataMb': gift.dataMb,
+        'minutes': gift.minutes,
+        'sms': gift.sms,
+        'claimed': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      debugPrint('[MYGP Firebase] Failed to send realtime gift: $e');
+    }
+  }
+
+  @override
+  Stream<List<RealtimeGiftEvent>> watchIncomingGifts(String phoneNumber) {
+    return _firestore
+        .collection('gifts')
+        .where('recipientPhone', isEqualTo: phoneNumber)
+        .where('claimed', isEqualTo: false)
+        .snapshots()
+        .map(
+          (snap) => snap.docs
+              .map((doc) => RealtimeGiftEvent.fromMap({...doc.data(), 'id': doc.id}))
+              .toList(),
+        );
+  }
+
+  @override
+  Future<void> markGiftClaimed(String giftId) async {
+    try {
+      await _firestore.collection('gifts').doc(giftId).update({
+        'claimed': true,
+      });
+    } catch (e) {
+      debugPrint('[MYGP Firebase] Failed to mark gift claimed: $e');
     }
   }
 

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -12,7 +13,9 @@ import 'package:mygp/services/bd_telecom_helper.dart';
 import 'package:mygp/services/biometric_auth_service.dart';
 import 'package:mygp/services/mygp_backend_repository.dart';
 import 'package:mygp/services/otp_gateway_service.dart';
+import 'package:mygp/services/profile_photo_picker_service.dart';
 import 'package:mygp/services/sslcommerz_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeBiometricAuthService implements BiometricAuthService {
   _FakeBiometricAuthService({
@@ -623,6 +626,77 @@ void main() {
       expect(flexiReply.task?.type, AiTaskType.createFlexiplan);
       expect(flexiReply.task?.dataMb, 5120);
       expect(flexiReply.task?.minutes, 100);
+    });
+
+    test(
+        'Real-time Firebase/repository gift delivery credits recipient and creates notification',
+        () async {
+      final sharedRepo = InMemoryBackendRepository();
+
+      final senderHome = HomeController(
+        asyncDelay: Duration.zero,
+        autoLoad: false,
+        repository: sharedRepo,
+      );
+      final recipientHome = HomeController(
+        asyncDelay: Duration.zero,
+        autoLoad: false,
+        repository: sharedRepo,
+      );
+      addTearDown(senderHome.dispose);
+      addTearDown(recipientHome.dispose);
+
+      await senderHome.loadHomeData();
+      await recipientHome.loadHomeData();
+
+      final senderSession =
+          await sharedRepo.authenticateWithPhone('01712345678');
+      senderHome.hydrateSession(senderSession);
+
+      final recipientSession =
+          await sharedRepo.authenticateWithPhone('01785776559');
+      recipientHome.hydrateSession(recipientSession);
+
+      final startDataMb = recipientHome.state.balanceInfo.internetVolumeMb;
+      final startNotifs = recipientHome.state.notifications.length;
+
+      final res = senderHome.sendGiftPack(
+        'p5', // 5 GB Social & Browsing (98 BDT)
+        '01785776559',
+        'Enjoy 5GB gift!',
+      );
+      expect(res.isSuccess, isTrue);
+
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+
+      expect(
+        recipientHome.state.balanceInfo.internetVolumeMb,
+        closeTo(startDataMb + 5120.0, 0.01),
+      );
+      expect(recipientHome.state.notifications.length, startNotifs + 1);
+      expect(
+        recipientHome.state.notifications.first.title,
+        contains('Gift Received: 5 GB Social & Browsing'),
+      );
+      expect(recipientHome.state.notifications.first.category, 'Gift');
+      expect(recipientHome.state.notifications.first.isRead, isFalse);
+    });
+
+    test('ProfilePhotoPickerService persists and loads local device photo bytes',
+        () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+      const service = ProfilePhotoPickerService();
+      final sampleBytes = Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10]);
+
+      await service.saveLocalProfilePhoto('01785776559', sampleBytes);
+      final loaded = await service.loadLocalProfilePhoto('01785776559');
+      expect(loaded, isNotNull);
+      expect(loaded, orderedEquals(sampleBytes));
+
+      await service.clearLocalProfilePhoto('01785776559');
+      final afterClear = await service.loadLocalProfilePhoto('01785776559');
+      expect(afterClear, isNull);
     });
   });
 }

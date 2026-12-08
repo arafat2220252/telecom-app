@@ -108,7 +108,7 @@ class _GiftPackScreenState extends State<GiftPackScreen> {
         children: [
           WalletTopBar(
             title: 'Send a Gift',
-            subtitle: 'Instant data & talktime gifting',
+            subtitle: 'Real-time Firebase gifting & instant alerts',
             onBack: widget.onBack,
           ),
           Expanded(

@@ -92,6 +92,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _avatarPhotoBase64 = widget.user.avatarPhotoBase64;
     _autoPayEnabled = widget.user.autoPayEnabled;
     _avatarCategory = _categoryForStyle(_avatarStyle);
+    if (_avatarPhotoBase64.isEmpty && _avatarStyle == 'photo') {
+      _loadCachedDevicePhoto();
+    }
+  }
+
+  Future<void> _loadCachedDevicePhoto() async {
+    final bytes = await widget.photoPickerService.loadLocalProfilePhoto(
+      widget.user.phoneNumber,
+    );
+    if (!mounted || bytes == null || bytes.isEmpty) return;
+    setState(() {
+      _avatarPhotoBase64 = base64Encode(bytes);
+      _avatarStyle = 'photo';
+      _avatarCategory = 0;
+    });
   }
 
   int _categoryForStyle(String style) {
@@ -144,6 +159,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _setupMessage = null;
     });
     final bytes = await widget.photoPickerService.pickProfilePhoto();
+    if (bytes != null && bytes.isNotEmpty) {
+      await widget.photoPickerService.saveLocalProfilePhoto(
+        widget.user.phoneNumber,
+        bytes,
+      );
+    }
     if (!mounted) return;
     setState(() {
       _pickingPhoto = false;
@@ -152,11 +173,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _avatarStyle = 'photo';
         _avatarCategory = 0;
         _setupIsError = false;
-        _setupMessage = 'Profile photo loaded. Tap Save Profile Setup to apply.';
+        _setupMessage =
+            'Photo loaded from device storage & cached. Tap Save Profile Setup to sync.';
       } else {
         _setupIsError = false;
         _setupMessage =
-            'No gallery image selected. You can pick a Studio Portrait or AI Avatar below.';
+            'No local image selected. Pick from device storage or choose a Studio Portrait below.';
       }
     });
   }
@@ -474,6 +496,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     IconButton(
                                       tooltip: 'Remove photo',
                                       onPressed: () {
+                                        widget.photoPickerService
+                                            .clearLocalProfilePhoto(
+                                          widget.user.phoneNumber,
+                                        );
                                         setState(() {
                                           _avatarPhotoBase64 = '';
                                           _avatarStyle = 'portrait_exec';

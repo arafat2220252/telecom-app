@@ -363,6 +363,66 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Real-time P2P Gifts (deliveries & instant recipient notifications)
+    match /gifts/{giftId} {
+      function isRecipientOwner() {
+        return isAuthenticated() &&
+               exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+               get(/databases/$(database)/documents/users/$(request.auth.uid)).data.phoneNumber == resource.data.recipientPhone;
+      }
+
+      function isValidGift(data) {
+        let keys = [
+          'id',
+          'senderUid',
+          'senderPhone',
+          'senderName',
+          'recipientPhone',
+          'giftType',
+          'title',
+          'note',
+          'amountBdt',
+          'dataMb',
+          'minutes',
+          'sms',
+          'claimed',
+          'createdAt'
+        ];
+        return hasRequiredFields(keys) &&
+               hasOnlyAllowedFields(keys) &&
+               isValidString(data.id, 1, 80) &&
+               data.senderUid is string &&
+               data.senderUid == request.auth.uid &&
+               isValidPhone(data.senderPhone) &&
+               isValidString(data.senderName, 1, 80) &&
+               isValidPhone(data.recipientPhone) &&
+               data.giftType in ['pack', 'flexiplan', 'balance'] &&
+               isValidString(data.title, 1, 120) &&
+               data.note is string && data.note.size() <= 240 &&
+               data.amountBdt is number && data.amountBdt >= 0 && data.amountBdt <= 1000000 &&
+               data.dataMb is int && data.dataMb >= 0 && data.dataMb <= 10000000 &&
+               data.minutes is int && data.minutes >= 0 && data.minutes <= 1000000 &&
+               data.sms is int && data.sms >= 0 && data.sms <= 1000000 &&
+               data.claimed is bool &&
+               data.createdAt is timestamp;
+      }
+
+      allow read: if isAuthenticated() &&
+                  (resource.data.senderUid == request.auth.uid || isRecipientOwner());
+      allow create: if isAuthenticated() &&
+                    isValidGift(request.resource.data) &&
+                    request.resource.data.claimed == false &&
+                    request.resource.data.createdAt == request.time;
+      allow update: if isRecipientOwner() &&
+                    areImmutableFieldsUnchanged([
+                      'id', 'senderUid', 'senderPhone', 'senderName',
+                      'recipientPhone', 'giftType', 'title', 'note',
+                      'amountBdt', 'dataMb', 'minutes', 'sms', 'createdAt'
+                    ]) &&
+                    request.resource.data.claimed == true;
+      allow delete: if false;
+    }
+
     // Default deny for everything else
     match /{document=**} {
       allow read, write: if false;
